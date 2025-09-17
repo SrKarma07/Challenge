@@ -1,0 +1,73 @@
+{
+	"info": {
+		"_postman_id": "0255d31b-8745-4c2a-8f63-a1a5d5bd6733",
+		"name": "Challenge-Customer",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "33348841"
+	},
+	"item": [
+		{
+			"name": "ListarCliente",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "ListarById",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "CrearCliente",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n    \"username\":\"user1\",\r\n    \"password\":\"pass1\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://0.0.0.0:10090/auth/login"
+			},
+			"response": []
+		},
+		{
+			"name": "ActualizarCliente",
+			"request": {
+				"method": "GET",
+				"header": []
+			},
+			"response": []
+		},
+		{
+			"name": "EliminarCliente",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"numeroSuscripcion\": \"SUS-102\",\r\n  \"clienteId\": \"CLI-999\", \r\n  \"tipoSuscripcion\": \"BASICA\",\r\n  \"cantidadAsesorias\": 5,\r\n  \"saldoAsesorias\": 5,\r\n  \"fechaCaducidad\": \"2026-12-31\",\r\n  \"estado\": \"ACTIVO\"\r\n}\r\n",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "http://localhost:8081/api/suscripciones"
+			},
+			"response": []
+		}
+	]
+}

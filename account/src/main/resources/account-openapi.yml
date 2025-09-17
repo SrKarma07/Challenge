@@ -1,0 +1,443 @@
+openapi: 3.0.3
+info:
+  title: Account Service
+  version: 1.1.0
+  description: |
+    Microservicio para la gestión de cuentas, movimientos y reportes de estado de cuenta.
+    Esta versión introduce mejoras no rompientes: formato UUID en IDs de movimientos,
+    validación 422 por customerId inexistente al crear cuenta, idempotencia opcional
+    para POST /movimientos, aclaración de inclusividad del rango de fechas en reportes,
+    y notas de precisión decimal para montos.
+
+servers:
+  - url: /api
+
+tags:
+  - name: Cuentas
+    description: Gestión de cuentas (CRUD)
+  - name: Movimientos
+    description: Gestión de movimientos (registro y consulta)
+  - name: Reportes
+    description: Reportes de estado de cuenta por cliente y fechas
+
+paths:
+  /cuentas:
+    get:
+      tags: [Cuentas]
+      operationId: listAccounts
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: customerId
+          in: query
+          description: Filtra por cliente (opcional)
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Total-Count:
+              description: Total de elementos
+              schema: { type: integer }
+            Link:
+              description: Enlaces RFC5988 para navegación paginada (rel="next","prev")
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AccountResponse' }
+    post:
+      tags: [Cuentas]
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountCreateRequest' }
+            examples:
+              ok:
+                value:
+                  numeroCuenta: "478758"
+                  tipo: "Ahorro"
+                  saldoInicial: 2000
+                  estado: true
+                  customerId: "ce069cbb-fd30-4f39-8ca6-903d0217d951"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountResponse' }
+        "409":
+          description: Conflict (número de cuenta duplicado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        "422":
+          description: Cliente no encontrado o inválido (customerId)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /cuentas/{numero}:
+    get:
+      tags: [Cuentas]
+      operationId: getAccount
+      parameters:
+        - $ref: '#/components/parameters/AccountNumero'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Cuentas]
+      operationId: updateAccount
+      parameters:
+        - $ref: '#/components/parameters/AccountNumero'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountUpdateRequest' }
+            examples:
+              patchLike:
+                value:
+                  estado: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [Cuentas]
+      operationId: deleteAccount
+      parameters:
+        - $ref: '#/components/parameters/AccountNumero'
+      responses:
+        "204": { description: No Content }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /movimientos:
+    get:
+      tags: [Movimientos]
+      operationId: listMovements
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: numeroCuenta
+          in: query
+          description: Filtra por número de cuenta (opcional)
+          schema: { type: string, minLength: 1, maxLength: 64 }
+        - name: fechaDesde
+          in: query
+          description: Fecha inicio (ISO-8601, yyyy-MM-dd) opcional
+          schema: { type: string, format: date }
+        - name: fechaHasta
+          in: query
+          description: Fecha fin (ISO-8601, yyyy-MM-dd) opcional
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Total-Count:
+              description: Total de elementos
+              schema: { type: integer }
+            Link:
+              description: Enlaces RFC5988 para navegación paginada (rel="next","prev")
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/MovementResponse' }
+    post:
+      tags: [Movimientos]
+      operationId: createMovement
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovementCreateRequest' }
+            examples:
+              deposito:
+                value:
+                  numeroCuenta: "478758"
+                  fecha: "2025-02-10"
+                  tipo: "Deposito"
+                  valor: 600
+              retiro:
+                value:
+                  numeroCuenta: "478758"
+                  fecha: "2025-02-10"
+                  tipo: "Retiro"
+                  valor: 575
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MovementResponse' }
+        "422":
+          description: Saldo no disponible o reglas de negocio violadas
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /movimientos/{id}:
+    get:
+      tags: [Movimientos]
+      operationId: getMovement
+      parameters:
+        - $ref: '#/components/parameters/MovementId'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MovementResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Movimientos]
+      operationId: updateMovement
+      parameters:
+        - $ref: '#/components/parameters/MovementId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MovementUpdateRequest' }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MovementResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [Movimientos]
+      operationId: deleteMovement
+      parameters:
+        - $ref: '#/components/parameters/MovementId'
+      responses:
+        "204": { description: No Content }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /reportes:
+    get:
+      tags: [Reportes]
+      operationId: getEstadoCuenta
+      description: |
+        Reporte de estado de cuenta por **cliente** y **rango de fechas**.
+        Rango **inclusivo**: se incluyen movimientos con fecha >= `fechaDesde` y <= `fechaHasta`.
+        Retorna las cuentas del cliente con su saldo y el detalle de movimientos
+        dentro del rango solicitado.
+      parameters:
+        - name: customerId
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+        - name: fechaDesde
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: fechaHasta
+          in: query
+          required: true
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EstadoCuentaResponse' }
+
+components:
+  parameters:
+    AccountNumero:
+      name: numero
+      in: path
+      required: true
+      description: Número único de la cuenta
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+    MovementId:
+      name: id
+      in: path
+      required: true
+      description: Identificador único del movimiento (UUID)
+      schema:
+        type: string
+        format: uuid
+        minLength: 1
+        maxLength: 64
+
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Clave idempotente opcional para evitar duplicados en reintentos de creación.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+
+  schemas:
+    # ======= Account =======
+    AccountCreateRequest:
+      type: object
+      required: [numeroCuenta, tipo, saldoInicial, estado, customerId]
+      properties:
+        numeroCuenta: { type: string, minLength: 1, maxLength: 50 }
+        tipo:
+          type: string
+          description: "Ahorro/Corriente"
+          pattern: "^(Ahorro|Corriente)$"
+        saldoInicial:
+          type: number
+          format: double
+          description: "Representación en decimal; considerar riesgos de precisión binaria."
+        estado: { type: boolean }
+        customerId: { type: string, minLength: 1, maxLength: 64 }
+
+    AccountUpdateRequest:
+      type: object
+      description: "Campos opcionales; los no enviados se mantienen sin cambios."
+      properties:
+        tipo: { type: string, pattern: "^(Ahorro|Corriente)$" }
+        estado: { type: boolean }
+
+    AccountResponse:
+      type: object
+      required: [numeroCuenta, tipo, estado, saldo, customerId]
+      properties:
+        numeroCuenta: { type: string }
+        tipo: { type: string, description: "Ahorro/Corriente" }
+        estado: { type: boolean }
+        saldo:
+          type: number
+          format: double
+          description: "Saldo actual de la cuenta (decimal)."
+        customerId: { type: string }
+
+    # ======= Movement =======
+    MovementCreateRequest:
+      type: object
+      required: [numeroCuenta, fecha, tipo, valor]
+      properties:
+        numeroCuenta: { type: string, minLength: 1, maxLength: 64 }
+        fecha: { type: string, format: date }
+        tipo:
+          type: string
+          description: "Deposito/Retiro"
+          pattern: "^(Deposito|Retiro)$"
+        valor:
+          type: number
+          format: double
+          description: "Monto **positivo**. El efecto (+/-) se deduce de 'tipo'."
+        detalle:
+          type: string
+          description: "Descripción opcional del movimiento."
+
+    MovementUpdateRequest:
+      type: object
+      description: "Actualización de movimiento (en general solo correcciones administrativas)."
+      properties:
+        fecha: { type: string, format: date }
+        tipo: { type: string, pattern: "^(Deposito|Retiro)$" }
+        valor:
+          type: number
+          format: double
+          description: "Monto **positivo**. El efecto (+/-) se deduce de 'tipo'."
+        detalle: { type: string }
+
+    MovementResponse:
+      type: object
+      required: [id, numeroCuenta, fecha, tipo, valor, saldo]
+      properties:
+        id: { type: string, format: uuid }
+        numeroCuenta: { type: string }
+        fecha: { type: string, format: date }
+        tipo: { type: string, description: "Deposito/Retiro" }
+        valor:
+          type: number
+          format: double
+          description: "Monto registrado (positivo). El signo efectivo se deduce de 'tipo'."
+        saldo:
+          type: number
+          format: double
+          description: "Saldo de la cuenta tras aplicar el movimiento (decimal)."
+
+    # ======= Report =======
+    EstadoCuentaResponse:
+      type: object
+      required: [customerId, fechaDesde, fechaHasta, cuentas]
+      properties:
+        customerId: { type: string }
+        fechaDesde: { type: string, format: date }
+        fechaHasta: { type: string, format: date }
+        cuentas:
+          type: array
+          items:
+            type: object
+            required: [cuenta, movimientos]
+            properties:
+              cuenta:
+                $ref: '#/components/schemas/AccountResponse'
+              movimientos:
+                type: array
+                items: { $ref: '#/components/schemas/MovementResponse' }
+
+    # ======= Problem (RFC 7807) =======
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+      additionalProperties: true

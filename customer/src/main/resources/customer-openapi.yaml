@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: Customer Service
+  version: 1.1.0
+servers:
+  - url: /api
+tags:
+  - name: Clientes
+    description: Gestión de clientes (CRUD)
+
+paths:
+  /clientes:
+    get:
+      tags: [Clientes]
+      operationId: listCustomers
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: size
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Total-Count: { description: Total de elementos, schema: { type: integer } }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CustomerResponse' }
+    post:
+      tags: [Clientes]
+      operationId: createCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerCreateRequest' }
+            examples:
+              ok:
+                value:
+                  nombre: "Jose Lema"
+                  genero: "M"
+                  edad: 30
+                  identificacion: "0102030405"
+                  direccion: "Otavalo sn y principal"
+                  telefono: "098254785"
+                  contrasena: "1234"
+                  estado: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerResponse' }
+        "409":
+          description: Conflict (identificación duplicada)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /clientes/{id}:
+    get:
+      tags: [Clientes]
+      operationId: getCustomer
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [Clientes]
+      operationId: updateCustomer
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CustomerUpdateRequest' }
+            examples:
+              patchLike:
+                value:
+                  nombre: "Jose L."
+                  estado: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerResponse' }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [Clientes]
+      operationId: deleteCustomer
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        "204": { description: No Content }
+        "404":
+          description: Not Found
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+components:
+  parameters:
+    CustomerId:
+      name: id
+      in: path
+      required: true
+      description: Identificador único del cliente
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 64
+
+  schemas:
+    # NOTA: Para mantener mappers limpios NO usamos enum aquí. Usamos pattern.
+    # Así evitamos la conversión Enum<->String y los DTO traen String directamente.
+    PersonPayload:
+      type: object
+      required: [nombre, genero, edad, identificacion, direccion, telefono]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 100 }
+        genero:
+          type: string
+          description: "M/F/X"
+          pattern: "^(M|F|X)$"
+        edad: { type: integer, minimum: 0, maximum: 125 }
+        identificacion: { type: string, minLength: 3, maxLength: 50 }
+        direccion: { type: string, minLength: 1, maxLength: 200 }
+        telefono: { type: string, minLength: 3, maxLength: 50 }
+
+    CustomerCreateRequest:
+      allOf:
+        - $ref: '#/components/schemas/PersonPayload'
+        - type: object
+          required: [contrasena, estado]
+          properties:
+            contrasena: { type: string, minLength: 4, maxLength: 255 }
+            estado: { type: boolean }
+
+    CustomerUpdateRequest:
+      type: object
+      description: "Campos opcionales para actualización. Los no enviados se dejan igual."
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 100 }
+        genero: { type: string, pattern: "^(M|F|X)$" }
+        edad: { type: integer, minimum: 0, maximum: 125 }
+        identificacion: { type: string, minLength: 3, maxLength: 50 }
+        direccion: { type: string, minLength: 1, maxLength: 200 }
+        telefono: { type: string, minLength: 3, maxLength: 50 }
+        contrasena: { type: string, minLength: 4, maxLength: 255 }
+        estado: { type: boolean }
+
+    CustomerResponse:
+      type: object
+      required: [id, nombre, identificacion, estado]
+      properties:
+        id: { type: string }
+        nombre: { type: string }
+        genero: { type: string, description: "M/F/X" }
+        edad: { type: integer }
+        identificacion: { type: string }
+        direccion: { type: string }
+        telefono: { type: string }
+        estado: { type: boolean }
+
+    # RFC 7807 compatible con Spring Boot 3 (ProblemDetail)
+    Problem:
+      type: object
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer, format: int32 }
+        detail: { type: string }
+        instance: { type: string, format: uri }
+      additionalProperties: true
