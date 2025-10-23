@@ -7,32 +7,11 @@ import java.math.BigDecimal;
 @NoArgsConstructor @AllArgsConstructor
 @Builder(toBuilder = true)
 public class Account {
+    private String number;
+    private String type;
 
-    /**
-     * PK: número de cuenta (cadena libre según enunciado).
-     */
-    private String numero;
-
-    /**
-     * Tipo de cuenta (p.ej. "Ahorros", "Corriente").
-     * Lo manejamos como String para simplificar el mapeo y el OpenAPI.
-     */
-    private String tipo;
-
-    /**
-     * Saldo actual (se actualiza vía movimientos).
-     */
     @Builder.Default
-    private BigDecimal saldo = BigDecimal.ZERO;
-
-    /**
-     * Estado (activa/inactiva).
-     */
-    private Boolean estado;
-
-    /**
-     * Relación con el cliente dueño de la cuenta.
-     * (Se usará para reportes y validaciones)
-     */
+    private BigDecimal balance = BigDecimal.ZERO;
+    private Boolean state;
     private String customerId;
 }

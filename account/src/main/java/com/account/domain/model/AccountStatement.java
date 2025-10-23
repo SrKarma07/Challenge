@@ -1,7 +1,6 @@
 package com.account.domain.model;
 
 import lombok.*;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -10,7 +9,7 @@ import java.util.List;
 @Builder
 public class AccountStatement {
     private String customerId;
-    private LocalDate fechaDesde;
-    private LocalDate fechaHasta;
-    private List<AccountSummary> cuentas;
+    private LocalDate dateFrom;
+    private LocalDate dateTo;
+    private List<AccountSummary> accounts;
 }

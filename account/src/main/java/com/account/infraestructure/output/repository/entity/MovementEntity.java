@@ -4,7 +4,6 @@ import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
-
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -18,12 +17,11 @@ public class MovementEntity {
 
     @Column("account_number")
     private String accountNumber;
-
-    private LocalDate fecha;
-    private String tipo;           // Deposito | Retiro
-    private BigDecimal valor;
-    private BigDecimal saldo;
+    private LocalDate date;
+    private String type;
+    private BigDecimal value;
+    private BigDecimal balance;
 
     @Column("idempotency_key")
-    private String idempotencyKey; // nullable
+    private String idempotencyKey;
 }

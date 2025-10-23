@@ -26,33 +26,33 @@ public class ReportService implements ReportServicePort {
     public Mono<AccountStatement> getAccountStatement(String customerId, LocalDate from, LocalDate to) {
         Flux<AccountSummary> summariesFlux = accountRepo.findByCustomerId(customerId)
                 .flatMap(acc ->
-                        movementRepo.findByAccountAndDateRange(acc.getNumero(), from, to)
+                        movementRepo.findByAccountAndDateRange(acc.getNumber(), from, to)
                                 .map(m -> MovementDetail.builder()
-                                        .fecha(m.getFecha())
-                                        .tipo(m.getTipo())
-                                        .valor(m.getValor())
-                                        .saldo(m.getSaldo())
+                                        .date(m.getDate())
+                                        .type(m.getType())
+                                        .value(m.getValue())
+                                        .balance(m.getBalance())
                                         .build())
                                 .collectList()
                                 .map(movs -> AccountSummary.builder()
-                                        .cuentaNumero(acc.getNumero())
-                                        .tipo(acc.getTipo())
-                                        .estado(acc.getEstado())
-                                        .saldo(acc.getSaldo())
-                                        .movimientos(movs)
+                                        .accountNumber(acc.getNumber())
+                                        .type(acc.getType())
+                                        .state(acc.getState())
+                                        .balance(acc.getBalance())
+                                        .movements(movs)
                                         .build())
                 );
 
         return summariesFlux.collectList()
                 .map(summaries -> AccountStatement.builder()
                         .customerId(customerId)
-                        .fechaDesde(from)
-                        .fechaHasta(to)
-                        .cuentas(summaries)
+                        .dateFrom(from)
+                        .dateTo(to)
+                        .accounts(summaries)
                         .build())
-                .doOnSuccess(r -> log.info("[report] statement cliente={} cuentas={} rango=[{},{}]",
+                .doOnSuccess(r -> log.info("[report] statement customer={} accounts={} range=[{},{}]",
                         customerId,
-                        (r.getCuentas() != null ? r.getCuentas().size() : 0),
+                        (r.getAccounts() != null ? r.getAccounts().size() : 0),
                         from, to));
     }
 }

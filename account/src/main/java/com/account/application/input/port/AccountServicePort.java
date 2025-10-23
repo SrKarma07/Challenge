@@ -5,7 +5,6 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 public interface AccountServicePort {
-    // Filtro opcional por cliente (puede ser null/blank)
     Flux<Account> list(String customerId);
     Mono<Account> getByNumber(String accountNumber);
     Mono<Account> create(Account a);

@@ -9,7 +9,6 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.reactive.TransactionalOperator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
-
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -23,10 +22,10 @@ public class AccountRepositoryImpl implements AccountRepositoryPort {
     private static AccountEntity toEntity(Account a) {
         if (a == null) return null;
         return AccountEntity.builder()
-                .numero(a.getNumero())
-                .tipo(a.getTipo())
-                .saldo(a.getSaldo())
-                .estado(a.getEstado())
+                .number(a.getNumber())
+                .type(a.getType())
+                .balance(a.getBalance())
+                .state(a.getState())
                 .customerId(a.getCustomerId() != null ? UUID.fromString(a.getCustomerId()) : null)
                 .build();
     }
@@ -34,10 +33,10 @@ public class AccountRepositoryImpl implements AccountRepositoryPort {
     private static Account toDomain(AccountEntity e) {
         if (e == null) return null;
         return Account.builder()
-                .numero(e.getNumero())
-                .tipo(e.getTipo())
-                .saldo(e.getSaldo())
-                .estado(e.getEstado())
+                .number(e.getNumber())
+                .type(e.getType())
+                .balance(e.getBalance())
+                .state(e.getState())
                 .customerId(e.getCustomerId() != null ? e.getCustomerId().toString() : null)
                 .build();
     }
@@ -46,23 +45,22 @@ public class AccountRepositoryImpl implements AccountRepositoryPort {
         return accountRepo.findAll().map(AccountRepositoryImpl::toDomain);
     }
 
-    @Override public Mono<Account> findByNumber(String numero) {
-        return accountRepo.findById(numero).map(AccountRepositoryImpl::toDomain);
+    @Override public Mono<Account> findByNumber(String number) {
+        return accountRepo.findById(number).map(AccountRepositoryImpl::toDomain);
     }
 
     @Override public Flux<Account> findByCustomerId(String customerId) {
         return accountRepo.findAllByCustomerId(customerId).map(AccountRepositoryImpl::toDomain);
     }
 
-    @Override public Mono<Boolean> existsByNumber(String numero) {
-        return accountRepo.existsById(numero);
+    @Override public Mono<Boolean> existsByNumber(String number) {
+        return accountRepo.existsById(number);
     }
 
     @Override
     public Mono<Account> save(Account a) {
         AccountEntity base = toEntity(a);
-        // Decide INSERT vs UPDATE
-        return accountRepo.existsById(a.getNumero())
+        return accountRepo.existsById(a.getNumber())
                 .flatMap(exists -> {
                     base.setNew(!exists); // true -> INSERT, false -> UPDATE
                     return accountRepo.save(base);
@@ -71,11 +69,11 @@ public class AccountRepositoryImpl implements AccountRepositoryPort {
                 .as(tx::transactional);
     }
 
-    @Override public Mono<Void> deleteByNumber(String numero) {
-        return accountRepo.deleteById(numero).as(tx::transactional);
+    @Override public Mono<Void> deleteByNumber(String number) {
+        return accountRepo.deleteById(number).as(tx::transactional);
     }
 
-    @Override public Mono<Integer> updateSaldo(String numero, BigDecimal nuevoSaldo) {
-        return accountRepo.updateSaldo(numero, nuevoSaldo).as(tx::transactional);
+    @Override public Mono<Integer> updateBalance(String number, BigDecimal newBalance) {
+        return accountRepo.updateBalance(number, newBalance).as(tx::transactional);
     }
 }

@@ -7,12 +7,8 @@ import reactor.core.publisher.Mono;
 public interface CustomerServicePort {
 
     Flux<Customer> list();
-
     Mono<Customer> getById(String id);
-
     Mono<Customer> create(Customer customer);
-
     Mono<Customer> update(String id, Customer patch);
-
     Mono<Void> delete(String id);
 }

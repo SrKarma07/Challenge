@@ -14,31 +14,25 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
         nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
 )
 public interface AccountControllerMapper {
-
-    // Create: request.numeroCuenta -> domain.numero
-    //         request.saldoInicial -> domain.saldo
-    @Mapping(target = "numero",      source = "numeroCuenta")
-    @Mapping(target = "tipo",        source = "tipo")
-    @Mapping(target = "saldo",       source = "saldoInicial")
-    @Mapping(target = "estado",      source = "estado")
+    @Mapping(target = "number",      source = "accountNumber")
+    @Mapping(target = "type",        source = "type")
+    @Mapping(target = "balance",       source = "initialBalance")
+    @Mapping(target = "state",      source = "state")
     @Mapping(target = "customerId",  source = "customerId")
     Account toDomain(AccountCreateRequest req);
 
-    // Update parcial: solo permitimos tipo/estado (como definiste en el contrato)
-    // Ignoramos numero/saldo/customerId para que no se sobreescriban.
     @BeanMapping(ignoreByDefault = true)
-    @Mapping(target = "tipo",        source = "tipo")
-    @Mapping(target = "estado",      source = "estado")
-    @Mapping(target = "numero",      ignore = true)
-    @Mapping(target = "saldo",       ignore = true)
+    @Mapping(target = "type",        source = "type")
+    @Mapping(target = "state",      source = "state")
+    @Mapping(target = "number",      ignore = true)
+    @Mapping(target = "balance",       ignore = true)
     @Mapping(target = "customerId",  ignore = true)
     Account toPatch(AccountUpdateRequest req);
 
-    // Response: domain.numero -> response.numeroCuenta
-    @Mapping(target = "numeroCuenta", source = "numero")
-    @Mapping(target = "tipo",         source = "tipo")
-    @Mapping(target = "estado",       source = "estado")
-    @Mapping(target = "saldo",        source = "saldo")
+    @Mapping(target = "accountNumber", source = "number")
+    @Mapping(target = "type",         source = "type")
+    @Mapping(target = "state",       source = "state")
+    @Mapping(target = "balance",        source = "balance")
     @Mapping(target = "customerId",   source = "customerId")
     AccountResponse toResponse(Account a);
 }

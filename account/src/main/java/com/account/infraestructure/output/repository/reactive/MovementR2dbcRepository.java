@@ -9,12 +9,7 @@ import java.time.LocalDate;
 
 public interface MovementR2dbcRepository extends ReactiveCrudRepository<MovementEntity, String> {
 
-    Flux<MovementEntity> findAllByAccountNumberOrderByFechaAsc(String accountNumber);
-
-    Flux<MovementEntity> findAllByAccountNumberAndFechaBetweenOrderByFechaAsc(
-            String accountNumber, LocalDate from, LocalDate to
-    );
-
-    // Solo si usas idempotencia
+    Flux<MovementEntity> findAllByAccountNumberOrderByDateAsc(String accountNumber);
+    Flux<MovementEntity> findAllByAccountNumberAndDateBetweenOrderByDateAsc(String accountNumber, LocalDate from, LocalDate to);
     Mono<MovementEntity> findFirstByIdempotencyKey(String idempotencyKey);
 }

@@ -13,23 +13,22 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 public interface MovementControllerMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "accountNumber", source = "numeroCuenta")
-    @Mapping(target = "fecha", source = "fecha")
-    @Mapping(target = "tipo", source = "tipo")
-    @Mapping(target = "valor", source = "valor")
-    @Mapping(target = "saldo", ignore = true) // lo calcula el service
-    @Mapping(target = "detalle", source = "detalle")
+    @Mapping(target = "accountNumber", source = "accountNumber")
+    @Mapping(target = "date", source = "date")
+    @Mapping(target = "type", source = "type")
+    @Mapping(target = "value", source = "value")
+    @Mapping(target = "balance", ignore = true)
+    @Mapping(target = "detail", source = "detail")
     @Mapping(target = "idempotencyKey", ignore = true)
     Movement toDomain(MovementCreateRequest req);
 
-    // Patch desde DTO de update
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "accountNumber", ignore = true)
-    @Mapping(target = "saldo", ignore = true)
+    @Mapping(target = "balance", ignore = true)
     @Mapping(target = "idempotencyKey", ignore = true)
     Movement toPatch(MovementUpdateRequest req);
 
-    @Mapping(target = "numeroCuenta", source = "accountNumber")
-    @Mapping(target = "saldo", source = "saldo")
+    @Mapping(target = "accountNumber", source = "accountNumber")
+    @Mapping(target = "balance", source = "balance")
     MovementResponse toResponse(Movement m);
 }

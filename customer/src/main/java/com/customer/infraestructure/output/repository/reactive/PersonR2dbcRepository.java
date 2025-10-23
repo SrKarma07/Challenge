@@ -5,6 +5,6 @@ import org.springframework.data.repository.reactive.ReactiveCrudRepository;
 import reactor.core.publisher.Mono;
 
 public interface PersonR2dbcRepository extends ReactiveCrudRepository<PersonEntity, Long> {
-    Mono<Boolean> existsByIdentificacion(String identificacion);
-    Mono<PersonEntity> findByIdentificacion(String identificacion);
+    Mono<Boolean> existsByIdentification(String identificacion);
+    Mono<PersonEntity> findByIdentification(String identificacion);
 }

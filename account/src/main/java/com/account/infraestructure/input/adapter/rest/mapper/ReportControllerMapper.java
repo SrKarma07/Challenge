@@ -4,8 +4,8 @@ import com.account.domain.model.AccountStatement;
 import com.account.domain.model.AccountSummary;
 import com.account.domain.model.MovementDetail;
 import com.account.infraestructure.input.adapter.rest.dto.AccountResponse;
-import com.account.infraestructure.input.adapter.rest.dto.EstadoCuentaResponse;
-import com.account.infraestructure.input.adapter.rest.dto.EstadoCuentaResponseCuentasInner;
+import com.account.infraestructure.input.adapter.rest.dto.AccountStatementResponse;
+import com.account.infraestructure.input.adapter.rest.dto.AccountStatementResponseAccountsInner;
 import com.account.infraestructure.input.adapter.rest.dto.MovementResponse;
 import org.springframework.stereotype.Component;
 
@@ -15,47 +15,44 @@ import java.util.List;
 @Component
 public class ReportControllerMapper {
 
-    public EstadoCuentaResponse toResponse(AccountStatement report) {
-        EstadoCuentaResponse dto = new EstadoCuentaResponse();
+    public AccountStatementResponse toResponse(AccountStatement report) {
+        AccountStatementResponse dto = new AccountStatementResponse();
         dto.setCustomerId(report.getCustomerId());
-        dto.setFechaDesde(report.getFechaDesde());
-        dto.setFechaHasta(report.getFechaHasta());
+        dto.setDateFrom(report.getDateFrom());
+        dto.setDateTo(report.getDateTo());
 
-        List<EstadoCuentaResponseCuentasInner> cuentas = new ArrayList<>();
-        if (report.getCuentas() != null) {
-            for (AccountSummary item : report.getCuentas()) {
-                EstadoCuentaResponseCuentasInner inner = new EstadoCuentaResponseCuentasInner();
+        List<AccountStatementResponseAccountsInner> accounts = new ArrayList<>();
+        if (report.getAccounts() != null) {
+            for (AccountSummary item : report.getAccounts()) {
+                AccountStatementResponseAccountsInner inner = new AccountStatementResponseAccountsInner();
 
-                // Cuenta
                 AccountResponse acc = new AccountResponse();
-                acc.setNumeroCuenta(item.getCuentaNumero());
-                acc.setTipo(item.getTipo());
-                acc.setEstado(Boolean.TRUE.equals(item.getEstado()));
-                acc.setSaldo(item.getSaldo() != null ? item.getSaldo().doubleValue() : null);
+                acc.setAccountNumber(item.getAccountNumber());
+                acc.setType(item.getType());
+                acc.setState(Boolean.TRUE.equals(item.getState()));
+                acc.setBalance(item.getBalance() != null ? item.getBalance().doubleValue() : null);
                 acc.setCustomerId(report.getCustomerId());
-                inner.setCuenta(acc);
+                inner.setAccount(acc);
 
-                // Movimientos
                 List<MovementResponse> movResponses = new ArrayList<>();
-                if (item.getMovimientos() != null) {
-                    for (MovementDetail md : item.getMovimientos()) {
+                if (item.getMovements() != null) {
+                    for (MovementDetail md : item.getMovements()) {
                         MovementResponse mr = new MovementResponse();
-                        // id no es necesario en el reporte
-                        mr.setNumeroCuenta(item.getCuentaNumero());
-                        mr.setFecha(md.getFecha());
-                        mr.setTipo(md.getTipo());
-                        mr.setValor(md.getValor() != null ? md.getValor().doubleValue() : null);
-                        mr.setSaldo(md.getSaldo() != null ? md.getSaldo().doubleValue() : null);
+                        mr.setAccountNumber(item.getAccountNumber());
+                        mr.setDate(md.getDate());
+                        mr.setType(md.getType());
+                        mr.setValue(md.getValue() != null ? md.getValue().doubleValue() : null);
+                        mr.setBalance(md.getBalance() != null ? md.getBalance().doubleValue() : null);
                         movResponses.add(mr);
                     }
                 }
-                inner.setMovimientos(movResponses);
+                inner.setMovements(movResponses);
 
-                cuentas.add(inner);
+                accounts.add(inner);
             }
         }
 
-        dto.setCuentas(cuentas);
+        dto.setAccounts(accounts);
         return dto;
     }
 }

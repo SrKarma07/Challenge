@@ -21,7 +21,7 @@ public class MovementController {
     private final MovementServicePort service;
     private final MovementControllerMapper mapper;
 
-    @PostMapping("/movimientos")
+    @PostMapping("/movements")
     public Mono<ResponseEntity<MovementResponse>> createMovement(
             @RequestBody Mono<MovementCreateRequest> movementCreateRequest,
             @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey
@@ -33,32 +33,32 @@ public class MovementController {
                 .map(r -> ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(r));
     }
 
-    @GetMapping("/movimientos")
+    @GetMapping("/movements")
     public Mono<ResponseEntity<Flux<MovementResponse>>> listMovements(
             @RequestParam(name = "page", required = false, defaultValue = "0") Integer page,
             @RequestParam(name = "size", required = false, defaultValue = "50") Integer size,
-            @RequestParam(name = "numeroCuenta", required = false) String numeroCuenta,
-            @RequestParam(name = "fechaDesde", required = false) LocalDate fechaDesde,
-            @RequestParam(name = "fechaHasta", required = false) LocalDate fechaHasta
+            @RequestParam(name = "accountNumber", required = false) String accountNumber,
+            @RequestParam(name = "dateFrom", required = false) LocalDate dateFrom,
+            @RequestParam(name = "dateTo", required = false) LocalDate dateTo
     ) {
-        LocalDate f = (fechaDesde != null) ? fechaDesde : LocalDate.MIN;
-        LocalDate t = (fechaHasta != null) ? fechaHasta : LocalDate.MAX;
+        LocalDate f = (dateFrom != null) ? dateFrom : LocalDate.MIN;
+        LocalDate t = (dateTo != null) ? dateTo : LocalDate.MAX;
 
         Flux<MovementResponse> body = service
-                .listByAccountBetween(numeroCuenta, f, t)
+                .listByAccountBetween(accountNumber, f, t)
                 .map(mapper::toResponse);
 
         return Mono.just(ResponseEntity.ok(body));
     }
 
-    @GetMapping("/movimientos/{id}")
+    @GetMapping("/movements/{id}")
     public Mono<ResponseEntity<MovementResponse>> getMovement(@PathVariable("id") String id) {
         return service.getById(id)
                 .map(mapper::toResponse)
                 .map(ResponseEntity::ok);
     }
 
-    @PutMapping("/movimientos/{id}")
+    @PutMapping("/movements/{id}")
     public Mono<ResponseEntity<MovementResponse>> updateMovement(
             @PathVariable("id") String id,
             @RequestBody Mono<MovementUpdateRequest> movementUpdateRequest
@@ -70,7 +70,7 @@ public class MovementController {
                 .map(ResponseEntity::ok);
     }
 
-    @DeleteMapping("/movimientos/{id}")
+    @DeleteMapping("/movements/{id}")
     public Mono<ResponseEntity<Void>> deleteMovement(@PathVariable("id") String id) {
         return service.delete(id).thenReturn(ResponseEntity.noContent().build());
     }

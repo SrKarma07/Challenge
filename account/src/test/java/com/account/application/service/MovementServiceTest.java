@@ -40,21 +40,21 @@ class MovementServiceTest {
 
     private Movement baseDeposit() {
         return Movement.builder()
-                .accountNumber(acc.getNumero())
-                .fecha(LocalDate.of(2025, 2, 10))
-                .tipo("Deposito")
-                .valor(new BigDecimal("500"))
-                .detalle("Depósito en ventanilla")
+                .accountNumber(acc.getNumber())
+                .date(LocalDate.of(2025, 2, 10))
+                .type("Deposito")
+                .value(new BigDecimal("500"))
+                .detail("Depósito en ventanilla")
                 .build();
     }
 
     @BeforeEach
     void initAccount() {
         acc = Account.builder()
-                .numero("478758")
-                .saldo(new BigDecimal("2000"))
-                .tipo("Ahorro")
-                .estado(true)
+                .number("478758")
+                .balance(new BigDecimal("2000"))
+                .type("Ahorro")
+                .state(true)
                 .customerId("C1")
                 .build();
     }
@@ -66,66 +66,65 @@ class MovementServiceTest {
         void createDeposit() {
             var mov = baseDeposit();
 
-            when(accountRepo.findByNumber(acc.getNumero()))
+            when(accountRepo.findByNumber(acc.getNumber()))
                     .thenReturn(Mono.just(acc));
 
             when(movementRepo.save(any(Movement.class))).thenAnswer(inv -> {
                 Movement toSave = inv.getArgument(0);
-                // saldo esperado: 2000 + 500 = 2500
+                // balance esperado: 2000 + 500 = 2500
                 return Mono.just(toSave.toBuilder()
                         .id("m-1")
-                        .saldo(new BigDecimal("2500"))
+                        .balance(new BigDecimal("2500"))
                         .build());
             });
 
-            when(accountRepo.updateSaldo(acc.getNumero(), new BigDecimal("2500")))
+            when(accountRepo.updateBalance(acc.getNumber(), new BigDecimal("2500")))
                     .thenReturn(Mono.just(1));
 
-            // OJO: no stub de idempotencyKey aquí; como es null, el servicio no lo usa
 
             StepVerifier.create(service.create(mov, null))
                     .assertNext(saved -> {
                         assertThat(saved.getId()).isEqualTo("m-1");
-                        assertThat(saved.getSaldo()).isEqualByComparingTo("2500");
+                        assertThat(saved.getBalance()).isEqualByComparingTo("2500");
                     })
                     .verifyComplete();
 
-            verify(accountRepo).findByNumber(acc.getNumero());
+            verify(accountRepo).findByNumber(acc.getNumber());
             verify(movementRepo).save(any(Movement.class));
-            verify(accountRepo).updateSaldo(acc.getNumero(), new BigDecimal("2500"));
+            verify(accountRepo).updateBalance(acc.getNumber(), new BigDecimal("2500"));
             verifyNoMoreInteractions(movementRepo, accountRepo);
         }
 
         @Test
-        @DisplayName("withdrawal greater than balance does NOT fail in current impl; returns movement with updated saldo")
+        @DisplayName("withdrawal greater than balance does NOT fail in current impl; returns movement with updated balance")
         void withdrawInsufficient_currentImplAllowsIt() {
             when(accountRepo.findByNumber("478758")).thenReturn(Mono.just(acc));
 
-            // Según tus logs, el servicio termina con nuevoSaldo=5000
+            // Según tus logs, el servicio termina con nuevoBalance=5000
             when(movementRepo.save(any(Movement.class))).thenAnswer(inv ->
                     Mono.just(((Movement) inv.getArgument(0)).toBuilder()
-                            .saldo(new BigDecimal("5000"))
+                            .balance(new BigDecimal("5000"))
                             .build())
             );
 
-            when(accountRepo.updateSaldo("478758", new BigDecimal("5000")))
+            when(accountRepo.updateBalance("478758", new BigDecimal("5000")))
                     .thenReturn(Mono.just(1));
 
             // OJO: no stub de idempotencyKey aquí; como es null, el servicio no lo usa
 
             Movement req = Movement.builder()
                     .accountNumber("478758")
-                    .tipo("Retiro")
-                    .valor(new BigDecimal("3000"))
+                    .type("Retiro")
+                    .value(new BigDecimal("3000"))
                     .build();
 
             StepVerifier.create(service.create(req, null))
-                    .assertNext(saved -> assertThat(saved.getSaldo()).isEqualByComparingTo("5000"))
+                    .assertNext(saved -> assertThat(saved.getBalance()).isEqualByComparingTo("5000"))
                     .verifyComplete();
 
             verify(accountRepo).findByNumber("478758");
             verify(movementRepo).save(any(Movement.class));
-            verify(accountRepo).updateSaldo("478758", new BigDecimal("5000"));
+            verify(accountRepo).updateBalance("478758", new BigDecimal("5000"));
             verifyNoMoreInteractions(movementRepo, accountRepo);
         }
 
@@ -135,12 +134,12 @@ class MovementServiceTest {
             var mov = baseDeposit();
 
             // tu implementación consulta la cuenta
-            when(accountRepo.findByNumber(acc.getNumero()))
+            when(accountRepo.findByNumber(acc.getNumber()))
                     .thenReturn(Mono.just(acc));
 
             var existing = mov.toBuilder()
                     .id("m-2")
-                    .saldo(new BigDecimal("2500"))
+                    .balance(new BigDecimal("2500"))
                     .idempotencyKey("KEY-123")
                     .build();
 
@@ -151,10 +150,10 @@ class MovementServiceTest {
                     .expectNext(existing)
                     .verifyComplete();
 
-            verify(accountRepo, atLeastOnce()).findByNumber(acc.getNumero());
+            verify(accountRepo, atLeastOnce()).findByNumber(acc.getNumber());
             verify(movementRepo).findFirstByIdempotencyKey("KEY-123");
             verify(movementRepo, never()).save(any());
-            verify(accountRepo, never()).updateSaldo(anyString(), any());
+            verify(accountRepo, never()).updateBalance(anyString(), any());
             verifyNoMoreInteractions(movementRepo, accountRepo);
         }
 
@@ -165,19 +164,19 @@ class MovementServiceTest {
 
             when(movementRepo.findFirstByIdempotencyKey(any()))
                     .thenReturn(Mono.empty());
-            when(accountRepo.findByNumber(acc.getNumero()))
+            when(accountRepo.findByNumber(acc.getNumber()))
                     .thenReturn(Mono.empty());
 
             StepVerifier.create(service.create(mov, "K"))
                     .expectErrorSatisfies(ex -> assertThat(ex)
                             .isInstanceOf(NotFoundException.class)
-                            .hasMessageContaining("Cuenta"))
+                            .hasMessageContaining("Account"))
                     .verify();
 
-            verify(accountRepo).findByNumber(acc.getNumero());
+            verify(accountRepo).findByNumber(acc.getNumber());
             verify(movementRepo).findFirstByIdempotencyKey("K");
             verify(movementRepo, never()).save(any());
-            verify(accountRepo, never()).updateSaldo(anyString(), any());
+            verify(accountRepo, never()).updateBalance(anyString(), any());
             verifyNoMoreInteractions(movementRepo, accountRepo);
         }
     }
@@ -186,17 +185,17 @@ class MovementServiceTest {
     class QueryAndDelete {
         @Test
         void listByAccountBetween_calls_repo() {
-            when(movementRepo.findByAccountAndDateRange(eq(acc.getNumero()),
+            when(movementRepo.findByAccountAndDateRange(eq(acc.getNumber()),
                     any(LocalDate.class), any(LocalDate.class)))
                     .thenReturn(Flux.just(baseDeposit()));
 
-            StepVerifier.create(service.listByAccountBetween(acc.getNumero(),
+            StepVerifier.create(service.listByAccountBetween(acc.getNumber(),
                             LocalDate.of(2025, 1, 1),
                             LocalDate.of(2025, 12, 31)))
                     .expectNextCount(1)
                     .verifyComplete();
 
-            verify(movementRepo).findByAccountAndDateRange(eq(acc.getNumero()),
+            verify(movementRepo).findByAccountAndDateRange(eq(acc.getNumber()),
                     any(LocalDate.class), any(LocalDate.class));
             verifyNoMoreInteractions(movementRepo, accountRepo);
         }
@@ -205,10 +204,10 @@ class MovementServiceTest {
         void delete_ok() {
             Movement mov = Movement.builder()
                     .id("m1")
-                    .accountNumber(acc.getNumero())
-                    .tipo("Deposito")
-                    .valor(new BigDecimal("500"))
-                    .saldo(new BigDecimal("2500"))
+                    .accountNumber(acc.getNumber())
+                    .type("Deposito")
+                    .value(new BigDecimal("500"))
+                    .balance(new BigDecimal("2500"))
                     .build();
 
             when(movementRepo.findById("m1")).thenReturn(Mono.just(mov));

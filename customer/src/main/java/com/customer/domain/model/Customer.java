@@ -5,8 +5,8 @@ import lombok.Value;
 
 @Value @Builder
 public class Customer {
-    String id;           // PK única de cliente
+    String id;
     com.customer.domain.model.Person person;
-    String contrasena;
-    Boolean estado;
+    String password;
+    Boolean state;
 }

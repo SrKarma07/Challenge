@@ -4,8 +4,6 @@ import com.account.domain.model.Movement;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.time.LocalDate;
-
 public interface MovementServicePort {
     Flux<Movement> list();
     Mono<Movement> getById(String movementId);

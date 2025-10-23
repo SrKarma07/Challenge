@@ -33,18 +33,17 @@ public class AccountService implements AccountServicePort {
     @Override
     public Mono<Account> getByNumber(String accountNumber) {
         return repo.findByNumber(accountNumber)
-                .switchIfEmpty(Mono.error(new NotFoundException("Cuenta", "numero=" + accountNumber)));
+                .switchIfEmpty(Mono.error(new NotFoundException("Account", "number=" + accountNumber)));
     }
 
     @Override
     public Mono<Account> create(Account a) {
-        Objects.requireNonNull(a, "account no puede ser null");
-        // La PK es el número de cuenta
-        return repo.existsByNumber(a.getNumero())
+        Objects.requireNonNull(a, "account cannot be null");
+        return repo.existsByNumber(a.getNumber())
                 .flatMap(exists -> exists
-                        ? Mono.error(new BusinessRuleException("El número de cuenta ya existe"))
+                        ? Mono.error(new BusinessRuleException("The account number already exists"))
                         : repo.save(a))
-                .doOnSuccess(saved -> log.info("[account] creada numero={}", saved.getNumero()));
+                .doOnSuccess(saved -> log.info("[account] created number={}", saved.getNumber()));
     }
 
     @Override
@@ -53,22 +52,22 @@ public class AccountService implements AccountServicePort {
             var p = patch != null ? patch : Account.builder().build();
 
             var merged = Account.builder()
-                    .numero(actual.getNumero()) // no cambia
-                    .tipo(firstNonNull(p.getTipo(), actual.getTipo()))
-                    .saldo(firstNonNull(p.getSaldo(), actual.getSaldo()))
-                    .estado(firstNonNull(p.getEstado(), actual.getEstado()))
+                    .number(actual.getNumber())
+                    .type(firstNonNull(p.getType(), actual.getType()))
+                    .balance(firstNonNull(p.getBalance(), actual.getBalance()))
+                    .state(firstNonNull(p.getState(), actual.getState()))
                     .customerId(firstNonNull(p.getCustomerId(), actual.getCustomerId()))
                     .build();
 
             return repo.save(merged);
-        }).doOnSuccess(u -> log.info("[account] actualizada numero={}", u.getNumero()));
+        }).doOnSuccess(u -> log.info("[account] update number={}", u.getNumber()));
     }
 
     @Override
     public Mono<Void> delete(String accountNumber) {
         return getByNumber(accountNumber)
-                .flatMap(acc -> repo.deleteByNumber(acc.getNumero()))
+                .flatMap(acc -> repo.deleteByNumber(acc.getNumber()))
                 .then()
-                .doOnSuccess(v -> log.info("[account] eliminada numero={}", accountNumber));
+                .doOnSuccess(v -> log.info("[account] deleted number={}", accountNumber));
     }
 }

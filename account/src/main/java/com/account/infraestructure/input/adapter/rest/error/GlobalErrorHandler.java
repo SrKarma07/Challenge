@@ -20,7 +20,7 @@ public class GlobalErrorHandler {
     @ExceptionHandler(NotFoundException.class)
     public Mono<ProblemDetail> handleNotFound(NotFoundException ex) {
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-        pd.setTitle("Recurso no encontrado");
+        pd.setTitle("Resource not found");
         pd.setDetail(ex.getMessage());
         return Mono.just(pd);
     }
@@ -28,7 +28,7 @@ public class GlobalErrorHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public Mono<ProblemDetail> handleBusiness(BusinessRuleException ex) {
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.UNPROCESSABLE_ENTITY);
-        pd.setTitle("Regla de negocio");
+        pd.setTitle("Business rule");
         pd.setDetail(ex.getMessage());
         return Mono.just(pd);
     }
@@ -36,8 +36,8 @@ public class GlobalErrorHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public Mono<ProblemDetail> handleIntegrity(DataIntegrityViolationException ex) {
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
-        pd.setTitle("Conflicto de datos");
-        pd.setDetail("Violación de integridad de datos: " + ex.getMostSpecificCause().getMessage());
+        pd.setTitle("Data conflict");
+        pd.setDetail("Data integrity violation: " + ex.getMostSpecificCause().getMessage());
         return Mono.just(pd);
     }
 
@@ -55,9 +55,9 @@ public class GlobalErrorHandler {
 
     @ExceptionHandler(Exception.class)
     public Mono<ProblemDetail> handleGeneric(Exception ex) {
-        log.error("[error] inesperado", ex);
+        log.error("[error] unexpected", ex);
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-        pd.setTitle("Error inesperado");
+        pd.setTitle("Error unexpected");
         pd.setDetail(ex.getMessage());
         return Mono.just(pd);
     }

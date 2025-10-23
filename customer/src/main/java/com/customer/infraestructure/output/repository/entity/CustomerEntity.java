@@ -13,9 +13,8 @@ public class CustomerEntity {
     @Id
     private UUID id;
 
-    @Column("person_id")       // <-- ver punto 2
+    @Column("person_id")
     private Long personId;
-
-    private String contrasena;
-    private Boolean estado;
+    private String password;
+    private Boolean state;
 }

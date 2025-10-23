@@ -5,13 +5,13 @@ info:
 servers:
   - url: /api
 tags:
-  - name: Clientes
-    description: Gestión de clientes (CRUD)
+  - name: Customers
+    description: Gestión de customers (CRUD)
 
 paths:
-  /clientes:
+  /customers:
     get:
-      tags: [Clientes]
+      tags: [Customers]
       operationId: listCustomers
       parameters:
         - name: page
@@ -31,7 +31,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/CustomerResponse' }
     post:
-      tags: [Clientes]
+      tags: [Customers]
       operationId: createCustomer
       requestBody:
         required: true
@@ -41,14 +41,14 @@ paths:
             examples:
               ok:
                 value:
-                  nombre: "Jose Lema"
-                  genero: "M"
-                  edad: 30
-                  identificacion: "0102030405"
-                  direccion: "Otavalo sn y principal"
-                  telefono: "098254785"
-                  contrasena: "1234"
-                  estado: true
+                  name: "Jose Lema"
+                  gender: "M"
+                  age: 30
+                  identification: "0102030405"
+                  address: "Otavalo sn y principal"
+                  phoneNumber: "098254785"
+                  password: "1234"
+                  state: true
       responses:
         "201":
           description: Created
@@ -61,9 +61,9 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
-  /clientes/{id}:
+  /customers/{id}:
     get:
-      tags: [Clientes]
+      tags: [Customers]
       operationId: getCustomer
       parameters:
         - $ref: '#/components/parameters/CustomerId'
@@ -79,7 +79,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     put:
-      tags: [Clientes]
+      tags: [Customers]
       operationId: updateCustomer
       parameters:
         - $ref: '#/components/parameters/CustomerId'
@@ -91,8 +91,8 @@ paths:
             examples:
               patchLike:
                 value:
-                  nombre: "Jose L."
-                  estado: true
+                  name: "Jose L."
+                  state: true
       responses:
         "200":
           description: OK
@@ -105,7 +105,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     delete:
-      tags: [Clientes]
+      tags: [Customers]
       operationId: deleteCustomer
       parameters:
         - $ref: '#/components/parameters/CustomerId'
@@ -134,52 +134,52 @@ components:
     # Así evitamos la conversión Enum<->String y los DTO traen String directamente.
     PersonPayload:
       type: object
-      required: [nombre, genero, edad, identificacion, direccion, telefono]
+      required: [name, gender, age, identification, address, phoneNumber]
       properties:
-        nombre: { type: string, minLength: 1, maxLength: 100 }
-        genero:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        gender:
           type: string
           description: "M/F/X"
           pattern: "^(M|F|X)$"
-        edad: { type: integer, minimum: 0, maximum: 125 }
-        identificacion: { type: string, minLength: 3, maxLength: 50 }
-        direccion: { type: string, minLength: 1, maxLength: 200 }
-        telefono: { type: string, minLength: 3, maxLength: 50 }
+        age: { type: integer, minimum: 0, maximum: 125 }
+        identification: { type: string, minLength: 3, maxLength: 50 }
+        address: { type: string, minLength: 1, maxLength: 200 }
+        phoneNumber: { type: string, minLength: 3, maxLength: 50 }
 
     CustomerCreateRequest:
       allOf:
         - $ref: '#/components/schemas/PersonPayload'
         - type: object
-          required: [contrasena, estado]
+          required: [password, state]
           properties:
-            contrasena: { type: string, minLength: 4, maxLength: 255 }
-            estado: { type: boolean }
+            password: { type: string, minLength: 4, maxLength: 255 }
+            state: { type: boolean }
 
     CustomerUpdateRequest:
       type: object
       description: "Campos opcionales para actualización. Los no enviados se dejan igual."
       properties:
-        nombre: { type: string, minLength: 1, maxLength: 100 }
-        genero: { type: string, pattern: "^(M|F|X)$" }
-        edad: { type: integer, minimum: 0, maximum: 125 }
-        identificacion: { type: string, minLength: 3, maxLength: 50 }
-        direccion: { type: string, minLength: 1, maxLength: 200 }
-        telefono: { type: string, minLength: 3, maxLength: 50 }
-        contrasena: { type: string, minLength: 4, maxLength: 255 }
-        estado: { type: boolean }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        gender: { type: string, pattern: "^(M|F|X)$" }
+        age: { type: integer, minimum: 0, maximum: 125 }
+        identification: { type: string, minLength: 3, maxLength: 50 }
+        address: { type: string, minLength: 1, maxLength: 200 }
+        phoneNumber: { type: string, minLength: 3, maxLength: 50 }
+        password: { type: string, minLength: 4, maxLength: 255 }
+        state: { type: boolean }
 
     CustomerResponse:
       type: object
-      required: [id, nombre, identificacion, estado]
+      required: [id, name, identification, state]
       properties:
         id: { type: string }
-        nombre: { type: string }
-        genero: { type: string, description: "M/F/X" }
-        edad: { type: integer }
-        identificacion: { type: string }
-        direccion: { type: string }
-        telefono: { type: string }
-        estado: { type: boolean }
+        name: { type: string }
+        gender: { type: string, description: "M/F/X" }
+        age: { type: integer }
+        identification: { type: string }
+        address: { type: string }
+        phoneNumber: { type: string }
+        state: { type: boolean }
 
     # RFC 7807 compatible con Spring Boot 3 (ProblemDetail)
     Problem:

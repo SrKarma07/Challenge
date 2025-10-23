@@ -1,7 +1,6 @@
 package com.account.domain.model;
 
 import lombok.*;
-
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -9,9 +8,9 @@ import java.util.List;
 @NoArgsConstructor @AllArgsConstructor
 @Builder
 public class AccountSummary {
-    private String cuentaNumero;               // número de cuenta
-    private String tipo;                       // Ahorro | Corriente
-    private Boolean estado;                    // activa/inactiva
-    private BigDecimal saldo;                  // saldo actual
-    private List<MovementDetail> movimientos;  // detalle en el rango solicitado
+    private String accountNumber;
+    private String type;
+    private Boolean state;
+    private BigDecimal balance;
+    private List<MovementDetail> movements;
 }

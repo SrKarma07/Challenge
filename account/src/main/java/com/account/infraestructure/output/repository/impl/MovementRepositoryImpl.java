@@ -23,14 +23,13 @@ public class MovementRepositoryImpl implements MovementRepositoryPort {
     private static MovementEntity toEntity(Movement m) {
         if (m == null) return null;
         return MovementEntity.builder()
-                // Domain usa String; Entity usa UUID
                 .id(m.getId() != null ? UUID.fromString(m.getId()) : null)
                 .accountNumber(m.getAccountNumber())
-                .fecha(m.getFecha())
-                .tipo(m.getTipo())
-                .valor(m.getValor())
-                .saldo(m.getSaldo())
-                // .detalle(m.getDetalle()) // descomenta si tu Entity lo tiene
+                .date(m.getDate())
+                .type(m.getType())
+                .value(m.getValue())
+                .balance(m.getBalance())
+                // .detalle(m.getDetalle())
                 .idempotencyKey(m.getIdempotencyKey())
                 .build();
     }
@@ -38,14 +37,13 @@ public class MovementRepositoryImpl implements MovementRepositoryPort {
     private static Movement toDomain(MovementEntity e) {
         if (e == null) return null;
         return Movement.builder()
-                // Entity trae UUID; Domain quiere String
                 .id(e.getId() != null ? e.getId().toString() : null)
                 .accountNumber(e.getAccountNumber())
-                .fecha(e.getFecha())
-                .tipo(e.getTipo())
-                .valor(e.getValor())
-                .saldo(e.getSaldo())
-                // .detalle(e.getDetalle()) // descomenta si tu Entity lo tiene
+                .date(e.getDate())
+                .type(e.getType())
+                .value(e.getValue())
+                .balance(e.getBalance())
+                // .detalle(e.getDetalle())
                 .idempotencyKey(e.getIdempotencyKey())
                 .build();
     }
@@ -55,8 +53,6 @@ public class MovementRepositoryImpl implements MovementRepositoryPort {
     }
 
     @Override public Mono<Movement> findById(String id) {
-        // Ojo: tu ReactiveCrudRepository probablemente está tipado con String como ID.
-        // Si lo tipas con UUID, cambia a repo.findById(UUID.fromString(id)).
         return repo.findById(id).map(MovementRepositoryImpl::toDomain);
     }
 
@@ -65,17 +61,16 @@ public class MovementRepositoryImpl implements MovementRepositoryPort {
     }
 
     @Override public Mono<Void> deleteById(String id) {
-        // Igual que arriba: si el repo queda con ID UUID, usa UUID.fromString(id)
         return repo.deleteById(id).as(tx::transactional);
     }
 
     @Override public Flux<Movement> findByAccount(String accountNumber) {
-        return repo.findAllByAccountNumberOrderByFechaAsc(accountNumber)
+        return repo.findAllByAccountNumberOrderByDateAsc(accountNumber)
                 .map(MovementRepositoryImpl::toDomain);
     }
 
     @Override public Flux<Movement> findByAccountAndDateRange(String accountNumber, LocalDate from, LocalDate to) {
-        return repo.findAllByAccountNumberAndFechaBetweenOrderByFechaAsc(accountNumber, from, to)
+        return repo.findAllByAccountNumberAndDateBetweenOrderByDateAsc(accountNumber, from, to)
                 .map(MovementRepositoryImpl::toDomain);
     }
 

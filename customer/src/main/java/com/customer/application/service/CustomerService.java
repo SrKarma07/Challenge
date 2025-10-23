@@ -25,18 +25,17 @@ public class CustomerService implements CustomerServicePort {
 
     @Override public Mono<Customer> getById(String id) {
         return repo.findById(id)
-                .switchIfEmpty(Mono.error(new NotFoundException("Cliente", "id=" + id)));
+                .switchIfEmpty(Mono.error(new NotFoundException("Customer", "id=" + id)));
     }
 
     @Override
     public Mono<Customer> create(Customer c) {
-        //c.setId(null);
 
-        return repo.existsByIdentificacion(c.getPerson().getIdentificacion())
+        return repo.existsByIdentification(c.getPerson().getIdentification())
                 .flatMap(exists -> exists
-                        ? Mono.error(new BusinessRuleException("Identificación ya registrada"))
+                        ? Mono.error(new BusinessRuleException("ID already registered"))
                         : repo.save(c))
-                .doOnSuccess(saved -> log.info("[customer] creado id={}", saved.getId()));
+                .doOnSuccess(saved -> log.info("[customer] created id={}", saved.getId()));
     }
 
     @Override public Mono<Customer> update(String id, Customer patch) {
@@ -47,24 +46,24 @@ public class CustomerService implements CustomerServicePort {
             var merged = Customer.builder()
                     .id(actual.getId())
                     .person(Person.builder()
-                            .nombre(firstNonNull(personPatch != null ? personPatch.getNombre() : null, actual.getPerson().getNombre()))
-                            .genero(firstNonNull(personPatch != null ? personPatch.getGenero() : null, actual.getPerson().getGenero()))
-                            .edad(firstNonNull(personPatch != null ? personPatch.getEdad() : null, actual.getPerson().getEdad()))
-                            .identificacion(firstNonNull(personPatch != null ? personPatch.getIdentificacion() : null, actual.getPerson().getIdentificacion()))
-                            .direccion(firstNonNull(personPatch != null ? personPatch.getDireccion() : null, actual.getPerson().getDireccion()))
-                            .telefono(firstNonNull(personPatch != null ? personPatch.getTelefono() : null, actual.getPerson().getTelefono()))
+                            .name(firstNonNull(personPatch != null ? personPatch.getName() : null, actual.getPerson().getName()))
+                            .gender(firstNonNull(personPatch != null ? personPatch.getGender() : null, actual.getPerson().getGender()))
+                            .age(firstNonNull(personPatch != null ? personPatch.getAge() : null, actual.getPerson().getAge()))
+                            .identification(firstNonNull(personPatch != null ? personPatch.getIdentification() : null, actual.getPerson().getIdentification()))
+                            .address(firstNonNull(personPatch != null ? personPatch.getAddress() : null, actual.getPerson().getAddress()))
+                            .phoneNumber(firstNonNull(personPatch != null ? personPatch.getPhoneNumber() : null, actual.getPerson().getPhoneNumber()))
                             .build())
-                    .contrasena(firstNonNull(p.getContrasena(), actual.getContrasena()))
-                    .estado(firstNonNull(p.getEstado(), actual.getEstado()))
+                    .password(firstNonNull(p.getPassword(), actual.getPassword()))
+                    .state(firstNonNull(p.getState(), actual.getState()))
                     .build();
 
             return repo.save(merged);
-        }).doOnSuccess(u -> log.info("[customer] actualizado id={}", u.getId()));
+        }).doOnSuccess(u -> log.info("[customer] update id={}", u.getId()));
     }
 
     @Override public Mono<Void> delete(String id) {
         return getById(id)
                 .flatMap(c -> repo.deleteById(c.getId()))
-                .doOnSuccess(v -> log.info("[customer] eliminado id={}", id));
+                .doOnSuccess(v -> log.info("[customer] deleted id={}", id));
     }
 }

@@ -4,7 +4,6 @@ import com.account.application.output.port.AccountRepositoryPort;
 import com.account.domain.exception.BusinessRuleException;
 import com.account.domain.exception.NotFoundException;
 import com.account.domain.model.Account;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -34,10 +33,10 @@ class AccountServiceTest {
 
     private Account newAccount() {
         return Account.builder()
-                .numero("478758")
-                .tipo("Ahorro")
-                .saldo(new BigDecimal("2000"))
-                .estado(true)
+                .number("478758")
+                .type("Ahorro")
+                .balance(new BigDecimal("2000"))
+                .state(true)
                 .customerId("6b4beb4f-36ea-4829-8220-fa101e91a72c")
                 .build();
     }
@@ -49,15 +48,15 @@ class AccountServiceTest {
         void createsAccount() {
             var acc = newAccount();
 
-            when(repo.existsByNumber(acc.getNumero())).thenReturn(Mono.just(false));
+            when(repo.existsByNumber(acc.getNumber())).thenReturn(Mono.just(false));
             when(repo.save(any(Account.class))).thenAnswer(inv -> Mono.just(inv.getArgument(0)));
 
             StepVerifier.create(service.create(acc))
                     .assertNext(saved -> {
-                        assertThat(saved.getNumero()).isEqualTo(acc.getNumero());
-                        assertThat(saved.getTipo()).isEqualTo("Ahorro");
-                        assertThat(saved.getSaldo()).isEqualByComparingTo("2000");
-                        assertThat(saved.getEstado()).isTrue();
+                        assertThat(saved.getNumber()).isEqualTo(acc.getNumber());
+                        assertThat(saved.getType()).isEqualTo("Ahorro");
+                        assertThat(saved.getBalance()).isEqualByComparingTo("2000");
+                        assertThat(saved.getState()).isTrue();
                         assertThat(saved.getCustomerId()).isEqualTo(acc.getCustomerId());
                     })
                     .verifyComplete();
@@ -70,12 +69,12 @@ class AccountServiceTest {
         @DisplayName("fails with BusinessRuleException when number already exists")
         void duplicateNumber() {
             var acc = newAccount();
-            when(repo.existsByNumber(acc.getNumero())).thenReturn(Mono.just(true));
+            when(repo.existsByNumber(acc.getNumber())).thenReturn(Mono.just(true));
 
             StepVerifier.create(service.create(acc))
                     .expectErrorSatisfies(ex -> assertThat(ex)
                             .isInstanceOf(BusinessRuleException.class)
-                            .hasMessageContaining("ya existe"))
+                            .hasMessageContaining("already exists"))
                     .verify();
 
             verify(repo, never()).save(any());
@@ -101,14 +100,14 @@ class AccountServiceTest {
             StepVerifier.create(service.getByNumber("X"))
                     .expectErrorSatisfies(ex -> assertThat(ex)
                             .isInstanceOf(NotFoundException.class)
-                            .hasMessageContaining("numero=X"))
+                            .hasMessageContaining("number=X"))
                     .verify();
         }
 
         @Test
         void list_all_when_customerId_blank() {
             var a1 = newAccount();
-            var a2 = newAccount().toBuilder().numero("999").build();
+            var a2 = newAccount().toBuilder().number("999").build();
 
             when(repo.findAll()).thenReturn(Flux.just(a1, a2));
 
@@ -137,27 +136,27 @@ class AccountServiceTest {
         @Test
         void update_merges_patch_and_saves() {
             var existing = newAccount();
-            when(repo.findByNumber(existing.getNumero())).thenReturn(Mono.just(existing));
+            when(repo.findByNumber(existing.getNumber())).thenReturn(Mono.just(existing));
             when(repo.save(any(Account.class))).thenAnswer(inv -> Mono.just(inv.getArgument(0)));
 
             var patch = Account.builder()
-                    .tipo("Corriente")
-                    .estado(false)
-                    .saldo(new BigDecimal("1500")) // should be applied if service allows saldo patch
+                    .type("Corriente")
+                    .state(false)
+                    .balance(new BigDecimal("1500")) // should be applied if service allows balance patch
                     .build();
 
-            StepVerifier.create(service.update(existing.getNumero(), patch))
+            StepVerifier.create(service.update(existing.getNumber(), patch))
                     .assertNext(updated -> {
-                        assertThat(updated.getNumero()).isEqualTo(existing.getNumero());
-                        assertThat(updated.getTipo()).isEqualTo("Corriente");
-                        assertThat(updated.getEstado()).isFalse();
-                        assertThat(updated.getSaldo()).isEqualByComparingTo("1500");
+                        assertThat(updated.getNumber()).isEqualTo(existing.getNumber());
+                        assertThat(updated.getType()).isEqualTo("Corriente");
+                        assertThat(updated.getState()).isFalse();
+                        assertThat(updated.getBalance()).isEqualByComparingTo("1500");
                     })
                     .verifyComplete();
 
             ArgumentCaptor<Account> captor = ArgumentCaptor.forClass(Account.class);
             verify(repo).save(captor.capture());
-            assertThat(captor.getValue().getNumero()).isEqualTo(existing.getNumero());
+            assertThat(captor.getValue().getNumber()).isEqualTo(existing.getNumber());
         }
 
         @Test

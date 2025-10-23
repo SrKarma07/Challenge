@@ -10,10 +10,10 @@ import org.springframework.data.relational.core.mapping.Table;
 public class PersonEntity {
     @Id
     private Long personId;
-    private String nombre;
-    private String genero;
-    private Integer edad;
-    private String identificacion;
-    private String direccion;
-    private String telefono;
+    private String name;
+    private String gender;
+    private Integer age;
+    private String identification;
+    private String address;
+    private String phoneNumber;
 }

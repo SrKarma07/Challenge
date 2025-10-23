@@ -32,21 +32,21 @@ class CustomerServiceTest {
     class Create {
 
         @Test
-        @DisplayName("crea cliente y retorna la entidad guardada (misma instancia)")
+        @DisplayName("creates client and returns the saved entity")
         void create_ok() {
             // given
             Customer input = mock(Customer.class);
             Person person = mock(Person.class);
             when(input.getPerson()).thenReturn(person);
-            when(person.getIdentificacion()).thenReturn("DOC-123");
+            when(person.getIdentification()).thenReturn("DOC-123");
 
-            when(repository.existsByIdentificacion("DOC-123")).thenReturn(Mono.just(false));
+            when(repository.existsByIdentification("DOC-123")).thenReturn(Mono.just(false));
 
-            lenient().when(person.getNombre()).thenReturn("Juan");
-            lenient().when(person.getGenero()).thenReturn("M");
-            lenient().when(person.getEdad()).thenReturn(30);
-            lenient().when(person.getDireccion()).thenReturn("Calle 1");
-            lenient().when(person.getTelefono()).thenReturn("0999999999");
+            lenient().when(person.getName()).thenReturn("Juan");
+            lenient().when(person.getGender()).thenReturn("M");
+            lenient().when(person.getAge()).thenReturn(30);
+            lenient().when(person.getAddress()).thenReturn("Address 1");
+            lenient().when(person.getPhoneNumber()).thenReturn("0999999999");
 
             Customer saved = mock(Customer.class);
             when(repository.save(any(Customer.class))).thenReturn(Mono.just(saved));
@@ -65,7 +65,7 @@ class CustomerServiceTest {
     class GetById {
 
         @Test
-        @DisplayName("retorna cliente cuando existe")
+        @DisplayName("returns client when it exists")
         void found() {
             Customer existing = mock(Customer.class);
             when(repository.findById("ID-1")).thenReturn(Mono.just(existing));
@@ -79,7 +79,7 @@ class CustomerServiceTest {
         }
 
         @Test
-        @DisplayName("lanza NotFoundException cuando no existe")
+        @DisplayName("throws NotFoundException when it does not exist")
         void notFound() {
             when(repository.findById("ID-404")).thenReturn(Mono.empty());
 
@@ -97,7 +97,7 @@ class CustomerServiceTest {
     class Update {
 
         @Test
-        @DisplayName("actualiza y retorna entidad guardada (misma instancia devuelta por el repo)")
+        @DisplayName("updates and returns saved entity")
         void update_ok() {
             Customer existing = mock(Customer.class);
             Person existingPerson = mock(Person.class);
@@ -107,13 +107,13 @@ class CustomerServiceTest {
             Person requestPerson = mock(Person.class);
             when(request.getPerson()).thenReturn(requestPerson);
 
-            when(requestPerson.getNombre()).thenReturn("Nombre Nuevo");
+            when(requestPerson.getName()).thenReturn("New name");
 
-            lenient().when(requestPerson.getGenero()).thenReturn("F");
-            lenient().when(requestPerson.getEdad()).thenReturn(26);
-            lenient().when(requestPerson.getIdentificacion()).thenReturn("DOC-321");
-            lenient().when(requestPerson.getDireccion()).thenReturn("Calle 2");
-            lenient().when(requestPerson.getTelefono()).thenReturn("0900000001");
+            lenient().when(requestPerson.getGender()).thenReturn("F");
+            lenient().when(requestPerson.getAge()).thenReturn(26);
+            lenient().when(requestPerson.getIdentification()).thenReturn("DOC-321");
+            lenient().when(requestPerson.getAddress()).thenReturn("Address 2");
+            lenient().when(requestPerson.getPhoneNumber()).thenReturn("0900000001");
 
             Customer updated = mock(Customer.class);
 
@@ -130,7 +130,7 @@ class CustomerServiceTest {
         }
 
         @Test
-        @DisplayName("lanza NotFoundException si el id no existe")
+        @DisplayName("throws NotFoundException if the id does not exist")
         void update_notFound() {
             when(repository.findById("ID-404")).thenReturn(Mono.empty());
 
@@ -149,7 +149,7 @@ class CustomerServiceTest {
     class Delete {
 
         @Test
-        @DisplayName("elimina cuando existe")
+        @DisplayName("deletes when it exists")
         void delete_ok() {
             Customer existing = mock(Customer.class);
             when(existing.getId()).thenReturn("ID-1");
@@ -166,7 +166,7 @@ class CustomerServiceTest {
         }
 
         @Test
-        @DisplayName("lanza NotFoundException cuando no existe")
+        @DisplayName("throws NotFoundException when it does not exist")
         void delete_notFound() {
             when(repository.findById("nope")).thenReturn(Mono.empty());
 

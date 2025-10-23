@@ -1,7 +1,7 @@
 package com.customer.infraestructure.input.adapter.rest.controller;
 
 import com.customer.application.input.port.CustomerServicePort;
-import com.customer.infraestructure.input.adapter.rest.api.ClientesApi;
+import com.customer.infraestructure.input.adapter.rest.api.CustomersApi;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerCreateRequest;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerResponse;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerUpdateRequest;
@@ -18,9 +18,9 @@ import reactor.core.publisher.Mono;
 
 @Slf4j
 @RestController
-@RequestMapping("/api") // base path garantizado
+@RequestMapping("/api")
 @RequiredArgsConstructor
-public class CustomerController implements ClientesApi {
+public class CustomerController implements CustomersApi {
 
     private final CustomerServicePort service;
     private final CustomerControllerMapper mapper;

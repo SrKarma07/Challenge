@@ -23,43 +23,40 @@ public class CustomerRepositoryImpl implements CustomerRepositoryPort {
 
     private final PersonR2dbcRepository personRepo;
     private final CustomerR2dbcRepository customerRepo;
-    private final TransactionalOperator tx; // <<— importante
+    private final TransactionalOperator tx;
 
-    // ------- mapping -------
     private static PersonEntity toPersonEntity(Person p) {
         if (p == null) return null;
         return PersonEntity.builder()
-                .nombre(p.getNombre())
-                .genero(p.getGenero())
-                .edad(p.getEdad())
-                .identificacion(p.getIdentificacion())
-                .direccion(p.getDireccion())
-                .telefono(p.getTelefono())
+                .name(p.getName())
+                .gender(p.getGender())
+                .age(p.getAge())
+                .identification(p.getIdentification())
+                .address(p.getAddress())
+                .phoneNumber(p.getPhoneNumber())
                 .build();
     }
 
     private static Customer toDomain(PersonEntity pe, CustomerEntity ce) {
         if (pe == null || ce == null) return null;
         return Customer.builder()
-                .id(ce.getId() != null ? ce.getId().toString() : null)   // <-- cambio
+                .id(ce.getId() != null ? ce.getId().toString() : null)
                 .person(Person.builder()
-                        .nombre(pe.getNombre())
-                        .genero(pe.getGenero())
-                        .edad(pe.getEdad())
-                        .identificacion(pe.getIdentificacion())
-                        .direccion(pe.getDireccion())
-                        .telefono(pe.getTelefono())
+                        .name(pe.getName())
+                        .gender(pe.getGender())
+                        .age(pe.getAge())
+                        .identification(pe.getIdentification())
+                        .address(pe.getAddress())
+                        .phoneNumber(pe.getPhoneNumber())
                         .build())
-                .contrasena(ce.getContrasena())
-                .estado(ce.getEstado())
+                .password(ce.getPassword())
+                .state(ce.getState())
                 .build();
     }
 
-    // -----------------------
 
     @Override
     public Flux<Customer> findAll() {
-        // join manual: carga clientes y luego la persona por personId
         return customerRepo.findAll()
                 .flatMap(ce -> personRepo.findById(ce.getPersonId())
                         .map(pe -> toDomain(pe, ce)));
@@ -67,14 +64,14 @@ public class CustomerRepositoryImpl implements CustomerRepositoryPort {
 
     @Override
     public Mono<Customer> findById(String id) {
-        return customerRepo.findById(UUID.fromString(id))     // <-- cambio
+        return customerRepo.findById(UUID.fromString(id))
                 .flatMap(ce -> personRepo.findById(ce.getPersonId())
                         .map(pe -> toDomain(pe, ce)));
     }
 
     @Override
-    public Mono<Boolean> existsByIdentificacion(String identificacion) {
-        return personRepo.existsByIdentificacion(identificacion);
+    public Mono<Boolean> existsByIdentification(String identification) {
+        return personRepo.existsByIdentification(identification);
     }
 
     @Override
@@ -83,27 +80,27 @@ public class CustomerRepositoryImpl implements CustomerRepositoryPort {
             var pe = toPersonEntity(c.getPerson());
 
             Mono<PersonEntity> upsertPerson =
-                    personRepo.findByIdentificacion(pe.getIdentificacion())
+                    personRepo.findByIdentification(pe.getIdentification())
                             .switchIfEmpty(personRepo.save(pe))
                             .flatMap(existing -> {
-                                existing.setNombre(pe.getNombre());
-                                existing.setGenero(pe.getGenero());
-                                existing.setEdad(pe.getEdad());
-                                existing.setDireccion(pe.getDireccion());
-                                existing.setTelefono(pe.getTelefono());
+                                existing.setName(pe.getName());
+                                existing.setGender(pe.getGender());
+                                existing.setAge(pe.getAge());
+                                existing.setAddress(pe.getAddress());
+                                existing.setPhoneNumber(pe.getPhoneNumber());
                                 return personRepo.save(existing);
                             });
 
             return upsertPerson.flatMap(savedPe -> {
                 UUID id = (c.getId() != null && !c.getId().isBlank())
                         ? UUID.fromString(c.getId())
-                        : null;  // null => INSERT (DEFAULT uuid_generate_v4())
+                        : null;
 
                 var ce = CustomerEntity.builder()
                         .id(id)
                         .personId(savedPe.getPersonId())
-                        .contrasena(c.getContrasena())
-                        .estado(c.getEstado())
+                        .password(c.getPassword())
+                        .state(c.getState())
                         .build();
 
                 return customerRepo.save(ce)
@@ -114,7 +111,7 @@ public class CustomerRepositoryImpl implements CustomerRepositoryPort {
 
     @Override
     public Mono<Void> deleteById(String id) {
-        return customerRepo.deleteById(UUID.fromString(id));  // <-- cambio
+        return customerRepo.deleteById(UUID.fromString(id));
     }
 
 }

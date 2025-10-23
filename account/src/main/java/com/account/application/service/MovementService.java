@@ -33,22 +33,21 @@ public class MovementService implements MovementServicePort {
     @Override
     public Mono<Movement> getById(String movementId) {
         return movementRepo.findById(movementId)
-                .switchIfEmpty(Mono.error(new NotFoundException("Movimiento", "id=" + movementId)));
+                .switchIfEmpty(Mono.error(new NotFoundException("movement", "id=" + movementId)));
     }
 
     @Override
     public Mono<Movement> create(Movement m, String idempotencyKey) {
         Mono<Movement> already = Mono.empty();
-
-        // ✅ si usas idempotencia, llama al método; si no, puedes eliminar este bloque
+        
         if (StringUtils.isNotBlank(idempotencyKey)) {
             already = movementRepo.findFirstByIdempotencyKey(idempotencyKey);
         }
 
         return already.switchIfEmpty(
                 accountRepo.findByNumber(m.getAccountNumber())
-                        .switchIfEmpty(Mono.error(new NotFoundException("Cuenta", "numero=" + m.getAccountNumber())))
-                        .flatMap(acc -> aplicarMovimientoYGuardar(acc, m, idempotencyKey))
+                        .switchIfEmpty(Mono.error(new NotFoundException("Account", "Number=" + m.getAccountNumber())))
+                        .flatMap(acc -> applyMovementAndSave(acc, m, idempotencyKey))
         );
     }
 
@@ -56,17 +55,17 @@ public class MovementService implements MovementServicePort {
     public Mono<Movement> update(String movementId, Movement patch) {
         return getById(movementId).flatMap(actual -> {
             var merged = actual.toBuilder()
-                    .detalle(patch.getDetalle() != null ? patch.getDetalle() : actual.getDetalle())
+                    .detail(patch.getDetail() != null ? patch.getDetail() : actual.getDetail())
                     .build();
             return movementRepo.save(merged);
-        }).doOnSuccess(u -> log.info("[movement] actualizado id={}", u.getId()));
+        }).doOnSuccess(u -> log.info("[movement] update id={}", u.getId()));
     }
 
     @Override
     public Mono<Void> delete(String movementId) {
         return getById(movementId)
                 .flatMap(m -> movementRepo.deleteById(m.getId()))
-                .doOnSuccess(v -> log.info("[movement] eliminado id={}", movementId));
+                .doOnSuccess(v -> log.info("[movement] deleted id={}", movementId));
     }
 
     @Override
@@ -74,22 +73,21 @@ public class MovementService implements MovementServicePort {
         return movementRepo.findByAccountAndDateRange(accountNumber, from, to);
     }
 
-    private Mono<Movement> aplicarMovimientoYGuardar(Account acc, Movement m, String idempotencyKey) {
-        BigDecimal nuevoSaldo = acc.getSaldo().add(m.getValor()); // valor puede ser negativo
+    private Mono<Movement> applyMovementAndSave(Account acc, Movement m, String idempotencyKey) {
+        BigDecimal newBalance = acc.getBalance().add(m.getValue());
 
-        if (nuevoSaldo.compareTo(BigDecimal.ZERO) < 0) {
-            return Mono.error(new BusinessRuleException("Saldo no disponible"));
+        if (newBalance.compareTo(BigDecimal.ZERO) < 0) {
+            return Mono.error(new BusinessRuleException("Balance not available"));
         }
 
         var toSave = m.toBuilder()
-                .saldo(nuevoSaldo) // en dominio Movement el campo es 'saldo'
+                .balance(newBalance)
                 .idempotencyKey(StringUtils.isBlank(idempotencyKey) ? null : idempotencyKey)
                 .build();
 
-        // ✅ el port expone updateSaldo(String, BigDecimal)
         return movementRepo.save(toSave)
-                .flatMap(saved -> accountRepo.updateSaldo(acc.getNumero(), nuevoSaldo).thenReturn(saved))
-                .doOnSuccess(saved -> log.info("[movement] registrado cuenta={} nuevoSaldo={}",
-                        acc.getNumero(), nuevoSaldo));
+                .flatMap(saved -> accountRepo.updateBalance(acc.getNumber(), newBalance).thenReturn(saved))
+                .doOnSuccess(saved -> log.info("[movement] registered account={} newBalance={}",
+                        acc.getNumber(), newBalance));
     }
 }

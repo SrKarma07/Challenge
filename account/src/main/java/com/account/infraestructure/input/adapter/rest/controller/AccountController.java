@@ -1,7 +1,7 @@
 package com.account.infraestructure.input.adapter.rest.controller;
 
 import com.account.application.input.port.AccountServicePort;
-import com.account.infraestructure.input.adapter.rest.api.CuentasApi;
+import com.account.infraestructure.input.adapter.rest.api.AccountsApi;
 import com.account.infraestructure.input.adapter.rest.dto.AccountCreateRequest;
 import com.account.infraestructure.input.adapter.rest.dto.AccountResponse;
 import com.account.infraestructure.input.adapter.rest.dto.AccountUpdateRequest;
@@ -17,7 +17,7 @@ import reactor.core.publisher.Mono;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
-public class AccountController implements CuentasApi {
+public class AccountController implements AccountsApi {
 
     private final AccountServicePort service;
     private final AccountControllerMapper mapper;
@@ -38,23 +38,23 @@ public class AccountController implements CuentasApi {
     }
 
     @Override
-    public Mono<ResponseEntity<AccountResponse>> getAccount(String numero, ServerWebExchange exchange) {
-        return service.getByNumber(numero)
+    public Mono<ResponseEntity<AccountResponse>> getAccount(String number, ServerWebExchange exchange) {
+        return service.getByNumber(number)
                 .map(mapper::toResponse)
                 .map(ResponseEntity::ok);
     }
 
     @Override
-    public Mono<ResponseEntity<AccountResponse>> updateAccount(String numero, Mono<AccountUpdateRequest> accountUpdateRequest, ServerWebExchange exchange) {
+    public Mono<ResponseEntity<AccountResponse>> updateAccount(String number, Mono<AccountUpdateRequest> accountUpdateRequest, ServerWebExchange exchange) {
         return accountUpdateRequest
                 .map(mapper::toPatch)
-                .flatMap(p -> service.update(numero, p))
+                .flatMap(p -> service.update(number, p))
                 .map(mapper::toResponse)
                 .map(ResponseEntity::ok);
     }
 
     @Override
-    public Mono<ResponseEntity<Void>> deleteAccount(String numero, ServerWebExchange exchange) {
-        return service.delete(numero).thenReturn(ResponseEntity.noContent().build());
+    public Mono<ResponseEntity<Void>> deleteAccount(String number, ServerWebExchange exchange) {
+        return service.delete(number).thenReturn(ResponseEntity.noContent().build());
     }
 }

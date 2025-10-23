@@ -3,27 +3,27 @@ info:
   title: Account Service
   version: 1.1.0
   description: |
-    Microservicio para la gestión de cuentas, movimientos y reportes de estado de cuenta.
-    Esta versión introduce mejoras no rompientes: formato UUID en IDs de movimientos,
-    validación 422 por customerId inexistente al crear cuenta, idempotencia opcional
-    para POST /movimientos, aclaración de inclusividad del rango de fechas en reportes,
+    Microservicio para la gestión de accounts, movements y reportes de state de account.
+    Esta versión introduce mejoras no rompientes: formato UUID en IDs de movements,
+    validación 422 por customerId inexistente al crear account, idempotencia opcional
+    para POST /movements, aclaración de inclusividad del rango de dates en reportes,
     y notas de precisión decimal para montos.
 
 servers:
   - url: /api
 
 tags:
-  - name: Cuentas
-    description: Gestión de cuentas (CRUD)
-  - name: Movimientos
-    description: Gestión de movimientos (registro y consulta)
+  - name: Accounts
+    description: Gestión de accounts (CRUD)
+  - name: Movements
+    description: Gestión de movements (registro y consulta)
   - name: Reportes
-    description: Reportes de estado de cuenta por cliente y fechas
+    description: Reportes de state de account por cliente y dates
 
 paths:
-  /cuentas:
+  /accounts:
     get:
-      tags: [Cuentas]
+      tags: [Accounts]
       operationId: listAccounts
       parameters:
         - name: page
@@ -52,7 +52,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/AccountResponse' }
     post:
-      tags: [Cuentas]
+      tags: [Accounts]
       operationId: createAccount
       requestBody:
         required: true
@@ -62,10 +62,10 @@ paths:
             examples:
               ok:
                 value:
-                  numeroCuenta: "478758"
-                  tipo: "Ahorro"
-                  saldoInicial: 2000
-                  estado: true
+                  accountNumber: "478758"
+                  type: "Ahorro"
+                  initialBalance: 2000
+                  state: true
                   customerId: "ce069cbb-fd30-4f39-8ca6-903d0217d951"
       responses:
         "201":
@@ -74,7 +74,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AccountResponse' }
         "409":
-          description: Conflict (número de cuenta duplicado)
+          description: Conflict (número de account duplicado)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -84,12 +84,12 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
-  /cuentas/{numero}:
+  /accounts/{number}:
     get:
-      tags: [Cuentas]
+      tags: [Accounts]
       operationId: getAccount
       parameters:
-        - $ref: '#/components/parameters/AccountNumero'
+        - $ref: '#/components/parameters/AccountNumber'
       responses:
         "200":
           description: OK
@@ -102,10 +102,10 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     put:
-      tags: [Cuentas]
+      tags: [Accounts]
       operationId: updateAccount
       parameters:
-        - $ref: '#/components/parameters/AccountNumero'
+        - $ref: '#/components/parameters/AccountNumber'
       requestBody:
         required: true
         content:
@@ -114,7 +114,7 @@ paths:
             examples:
               patchLike:
                 value:
-                  estado: true
+                  state: true
       responses:
         "200":
           description: OK
@@ -127,10 +127,10 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     delete:
-      tags: [Cuentas]
+      tags: [Accounts]
       operationId: deleteAccount
       parameters:
-        - $ref: '#/components/parameters/AccountNumero'
+        - $ref: '#/components/parameters/AccountNumber'
       responses:
         "204": { description: No Content }
         "404":
@@ -139,9 +139,9 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
-  /movimientos:
+  /movements:
     get:
-      tags: [Movimientos]
+      tags: [Movements]
       operationId: listMovements
       parameters:
         - name: page
@@ -150,17 +150,17 @@ paths:
         - name: size
           in: query
           schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
-        - name: numeroCuenta
+        - name: accountNumber
           in: query
-          description: Filtra por número de cuenta (opcional)
+          description: Filtra por número de account (opcional)
           schema: { type: string, minLength: 1, maxLength: 64 }
-        - name: fechaDesde
+        - name: dateFrom
           in: query
-          description: Fecha inicio (ISO-8601, yyyy-MM-dd) opcional
+          description: Date inicio (ISO-8601, yyyy-MM-dd) opcional
           schema: { type: string, format: date }
-        - name: fechaHasta
+        - name: dateTo
           in: query
-          description: Fecha fin (ISO-8601, yyyy-MM-dd) opcional
+          description: Date fin (ISO-8601, yyyy-MM-dd) opcional
           schema: { type: string, format: date }
       responses:
         "200":
@@ -178,7 +178,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/MovementResponse' }
     post:
-      tags: [Movimientos]
+      tags: [Movements]
       operationId: createMovement
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -190,16 +190,16 @@ paths:
             examples:
               deposito:
                 value:
-                  numeroCuenta: "478758"
-                  fecha: "2025-02-10"
-                  tipo: "Deposito"
-                  valor: 600
+                  accountNumber: "478758"
+                  date: "2025-02-10"
+                  type: "Deposito"
+                  value: 600
               retiro:
                 value:
-                  numeroCuenta: "478758"
-                  fecha: "2025-02-10"
-                  tipo: "Retiro"
-                  valor: 575
+                  accountNumber: "478758"
+                  date: "2025-02-10"
+                  type: "Retiro"
+                  value: 575
       responses:
         "201":
           description: Created
@@ -212,9 +212,9 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
-  /movimientos/{id}:
+  /movements/{id}:
     get:
-      tags: [Movimientos]
+      tags: [Movements]
       operationId: getMovement
       parameters:
         - $ref: '#/components/parameters/MovementId'
@@ -230,7 +230,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     put:
-      tags: [Movimientos]
+      tags: [Movements]
       operationId: updateMovement
       parameters:
         - $ref: '#/components/parameters/MovementId'
@@ -251,7 +251,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     delete:
-      tags: [Movimientos]
+      tags: [Movements]
       operationId: deleteMovement
       parameters:
         - $ref: '#/components/parameters/MovementId'
@@ -266,22 +266,22 @@ paths:
   /reportes:
     get:
       tags: [Reportes]
-      operationId: getEstadoCuenta
+      operationId: getAccountStatement
       description: |
-        Reporte de estado de cuenta por **cliente** y **rango de fechas**.
-        Rango **inclusivo**: se incluyen movimientos con fecha >= `fechaDesde` y <= `fechaHasta`.
-        Retorna las cuentas del cliente con su saldo y el detalle de movimientos
+        Reporte de state de account por **cliente** y **rango de dates**.
+        Rango **inclusivo**: se incluyen movements con date >= `dateFrom` y <= `dateTo`.
+        Retorna las accounts del cliente con su balance y el detail de movements
         dentro del rango solicitado.
       parameters:
         - name: customerId
           in: query
           required: true
           schema: { type: string, minLength: 1, maxLength: 64 }
-        - name: fechaDesde
+        - name: dateFrom
           in: query
           required: true
           schema: { type: string, format: date }
-        - name: fechaHasta
+        - name: dateTo
           in: query
           required: true
           schema: { type: string, format: date }
@@ -290,15 +290,15 @@ paths:
           description: OK
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/EstadoCuentaResponse' }
+              schema: { $ref: '#/components/schemas/AccountStatementResponse' }
 
 components:
   parameters:
-    AccountNumero:
-      name: numero
+    AccountNumber:
+      name: number
       in: path
       required: true
-      description: Número único de la cuenta
+      description: Número único de la account
       schema:
         type: string
         minLength: 1
@@ -308,7 +308,7 @@ components:
       name: id
       in: path
       required: true
-      description: Identificador único del movimiento (UUID)
+      description: Identificador único del movement (UUID)
       schema:
         type: string
         format: uuid
@@ -329,109 +329,108 @@ components:
     # ======= Account =======
     AccountCreateRequest:
       type: object
-      required: [numeroCuenta, tipo, saldoInicial, estado, customerId]
+      required: [accountNumber, type, initialBalance, state, customerId]
       properties:
-        numeroCuenta: { type: string, minLength: 1, maxLength: 50 }
-        tipo:
+        accountNumber: { type: string, minLength: 1, maxLength: 50 }
+        type:
           type: string
           description: "Ahorro/Corriente"
           pattern: "^(Ahorro|Corriente)$"
-        saldoInicial:
+        initialBalance:
           type: number
           format: double
           description: "Representación en decimal; considerar riesgos de precisión binaria."
-        estado: { type: boolean }
+        state: { type: boolean }
         customerId: { type: string, minLength: 1, maxLength: 64 }
 
     AccountUpdateRequest:
       type: object
       description: "Campos opcionales; los no enviados se mantienen sin cambios."
       properties:
-        tipo: { type: string, pattern: "^(Ahorro|Corriente)$" }
-        estado: { type: boolean }
+        type: { type: string, pattern: "^(Ahorro|Corriente)$" }
+        state: { type: boolean }
 
     AccountResponse:
       type: object
-      required: [numeroCuenta, tipo, estado, saldo, customerId]
+      required: [accountNumber, type, state, balance, customerId]
       properties:
-        numeroCuenta: { type: string }
-        tipo: { type: string, description: "Ahorro/Corriente" }
-        estado: { type: boolean }
-        saldo:
+        accountNumber: { type: string }
+        type: { type: string, description: "Ahorro/Corriente" }
+        state: { type: boolean }
+        balance:
           type: number
           format: double
-          description: "Saldo actual de la cuenta (decimal)."
+          description: "Saldo actual de la account (decimal)."
         customerId: { type: string }
 
     # ======= Movement =======
     MovementCreateRequest:
       type: object
-      required: [numeroCuenta, fecha, tipo, valor]
+      required: [accountNumber, date, type, value]
       properties:
-        numeroCuenta: { type: string, minLength: 1, maxLength: 64 }
-        fecha: { type: string, format: date }
-        tipo:
+        accountNumber: { type: string, minLength: 1, maxLength: 64 }
+        date: { type: string, format: date }
+        type:
           type: string
           description: "Deposito/Retiro"
           pattern: "^(Deposito|Retiro)$"
-        valor:
+        value:
           type: number
           format: double
-          description: "Monto **positivo**. El efecto (+/-) se deduce de 'tipo'."
-        detalle:
+          description: "Monto **positivo**. El efecto (+/-) se deduce de 'type'."
+        detail:
           type: string
-          description: "Descripción opcional del movimiento."
+          description: "Descripción opcional del movement."
 
     MovementUpdateRequest:
       type: object
-      description: "Actualización de movimiento (en general solo correcciones administrativas)."
+      description: "Actualización de movement (en general solo correcciones administrativas)."
       properties:
-        fecha: { type: string, format: date }
-        tipo: { type: string, pattern: "^(Deposito|Retiro)$" }
-        valor:
+        date: { type: string, format: date }
+        type: { type: string, pattern: "^(Deposito|Retiro)$" }
+        value:
           type: number
           format: double
-          description: "Monto **positivo**. El efecto (+/-) se deduce de 'tipo'."
-        detalle: { type: string }
+          description: "Monto **positivo**. El efecto (+/-) se deduce de 'type'."
+        detail: { type: string }
 
     MovementResponse:
       type: object
-      required: [id, numeroCuenta, fecha, tipo, valor, saldo]
+      required: [id, accountNumber, date, type, value, balance]
       properties:
         id: { type: string, format: uuid }
-        numeroCuenta: { type: string }
-        fecha: { type: string, format: date }
-        tipo: { type: string, description: "Deposito/Retiro" }
-        valor:
+        accountNumber: { type: string }
+        date: { type: string, format: date }
+        type: { type: string, description: "Deposito/Retiro" }
+        value:
           type: number
           format: double
-          description: "Monto registrado (positivo). El signo efectivo se deduce de 'tipo'."
-        saldo:
+          description: "Monto registrado (positivo). El signo efectivo se deduce de 'type'."
+        balance:
           type: number
           format: double
-          description: "Saldo de la cuenta tras aplicar el movimiento (decimal)."
+          description: "Saldo de la account tras aplicar el movement (decimal)."
 
     # ======= Report =======
-    EstadoCuentaResponse:
+    AccountStatementResponse:
       type: object
-      required: [customerId, fechaDesde, fechaHasta, cuentas]
+      required: [customerId, dateFrom, dateTo, accounts]
       properties:
         customerId: { type: string }
-        fechaDesde: { type: string, format: date }
-        fechaHasta: { type: string, format: date }
-        cuentas:
+        dateFrom: { type: string, format: date }
+        dateTo: { type: string, format: date }
+        accounts:
           type: array
           items:
             type: object
-            required: [cuenta, movimientos]
+            required: [account, movements]
             properties:
-              cuenta:
+              account:
                 $ref: '#/components/schemas/AccountResponse'
-              movimientos:
+              movements:
                 type: array
                 items: { $ref: '#/components/schemas/MovementResponse' }
 
-    # ======= Problem (RFC 7807) =======
     Problem:
       type: object
       properties:

@@ -5,10 +5,10 @@ import lombok.Value;
 
 @Value @Builder
 public class Person {
-    String nombre;
-    String genero;
-    Integer edad;
-    String identificacion;
-    String direccion;
-    String telefono;
+    String name;
+    String gender;
+    Integer age;
+    String identification;
+    String address;
+    String phoneNumber;
 }

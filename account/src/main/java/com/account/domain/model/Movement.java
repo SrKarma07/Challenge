@@ -9,14 +9,12 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Movement {
-    private String id;               // UUID en String
-    private String accountNumber;    // numeroCuenta
-    private LocalDate fecha;
-    private String tipo;             // Deposito | Retiro
-    private BigDecimal valor;
-    private BigDecimal saldo;        // saldo resultante (antes era saldoDisponible)
-    private String detalle;
-
-    // Nuevo para idempotencia (opcional)
+    private String id;
+    private String accountNumber;
+    private LocalDate date;
+    private String type;
+    private BigDecimal value;
+    private BigDecimal balance;
+    private String detail;
     private String idempotencyKey;
 }

@@ -5,9 +5,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Agregado para el reporte de estado de cuenta (F4).
- */
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder(toBuilder = true)
@@ -16,27 +13,25 @@ public class AccountStatement {
     private String customerId;
     private LocalDate from;
     private LocalDate to;
+    private List<AccountSummary> accounts;
 
-    private List<AccountSummary> cuentas;
-
-    // ====== Tipos internos del reporte ======
     @Getter @Setter
     @NoArgsConstructor @AllArgsConstructor
     @Builder(toBuilder = true)
     public static class AccountSummary {
-        private String numeroCuenta;
-        private String tipo;
-        private BigDecimal saldoActual;
-        private List<MovementDetail> movimientos;
+        private String accountNumber;
+        private String type;
+        private BigDecimal currentBalance;
+        private List<MovementDetail> movements;
     }
 
     @Getter @Setter
     @NoArgsConstructor @AllArgsConstructor
     @Builder(toBuilder = true)
     public static class MovementDetail {
-        private LocalDate fecha;
-        private String tipo;
-        private BigDecimal valor;
-        private BigDecimal saldo;
+        private LocalDate date;
+        private String type;
+        private BigDecimal value;
+        private BigDecimal balance;
     }
 }

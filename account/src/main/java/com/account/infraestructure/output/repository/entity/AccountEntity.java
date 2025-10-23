@@ -6,7 +6,6 @@ import org.springframework.data.annotation.Transient;
 import org.springframework.data.domain.Persistable;
 import org.springframework.data.relational.core.mapping.Column;
 import org.springframework.data.relational.core.mapping.Table;
-
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -16,27 +15,27 @@ import java.util.UUID;
 public class AccountEntity implements Persistable<String> {
 
     @Id
-    @Column("numero")
-    private String numero;               // PK natural
+    @Column("number")
+    private String number;
 
-    @Column("tipo")
-    private String tipo;
+    @Column("type")
+    private String type;
 
-    @Column("saldo")
-    private BigDecimal saldo;
+    @Column("balance")
+    private BigDecimal balance;
 
-    @Column("estado")
-    private Boolean estado;
+    @Column("state")
+    private Boolean state;
 
     @Column("customer_id")
-    private UUID customerId;            // FK -> customer.id (UUID)
+    private UUID customerId;
 
     @Transient
-    private boolean isNew;              // <- flag para INSERT vs UPDATE
+    private boolean isNew;
 
     @Override
     public String getId() {
-        return this.numero;
+        return this.number;
     }
 
     @Override
