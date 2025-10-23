@@ -1,48 +1,102 @@
 package com.customer.infraestructure.input.adapter.rest.error;
 
-import com.customer.domain.exception.BusinessRuleException;
-import com.customer.domain.exception.NotFoundException;
+import com.customer.domain.exception.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.ErrorResponseException;
-import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
+import reactor.core.publisher.Mono;
+
+import java.net.URI;
+import java.util.Map;
 
 @Slf4j
-@ControllerAdvice
+@RestControllerAdvice
 public class GlobalErrorHandler {
 
+    private static ProblemDetail buildProblem(HttpStatus status, DomainException ex) {
+        ProblemDetail pd = ProblemDetail.forStatus(status);
+        pd.setTitle(status.getReasonPhrase());
+        pd.setDetail(ex.getMessage());
+        pd.setType(URI.create("urn:error:customer:" + ex.getErrorCode().name()));
+        pd.setProperty("errorCode", ex.getErrorCode().name());
+        if (ex.getAttributes() != null && !ex.getAttributes().isEmpty()) {
+            pd.setProperty("attributes", ex.getAttributes());
+        }
+        return pd;
+    }
+
+    private static ProblemDetail buildProblem(HttpStatus status, String title, String detail, DomainErrorCode code, Map<String,Object> attrs) {
+        ProblemDetail pd = ProblemDetail.forStatus(status);
+        pd.setTitle(title);
+        pd.setDetail(detail);
+        pd.setType(URI.create("urn:error:customer:" + code.name()));
+        pd.setProperty("errorCode", code.name());
+        if (attrs != null && !attrs.isEmpty()) pd.setProperty("attributes", attrs);
+        return pd;
+    }
+
     @ExceptionHandler(NotFoundException.class)
-    ProblemDetail handleNotFound(NotFoundException ex) {
-        log.warn("[error] {}", ex.getMessage());
-        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
-        pd.setTitle("Resource not found");
-        pd.setDetail(ex.getMessage());
-        return pd;
+    public Mono<ProblemDetail> handleNotFound(NotFoundException ex) {
+        return Mono.just(buildProblem(HttpStatus.NOT_FOUND, ex));
     }
 
-    @ExceptionHandler(BusinessRuleException.class)
-    ProblemDetail handleBusiness(BusinessRuleException ex) {
-        log.warn("[error] {}", ex.getMessage());
-        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.CONFLICT);
-        pd.setTitle("Business rule violated");
-        pd.setDetail(ex.getMessage());
-        return pd;
+    @ExceptionHandler(DuplicateIdentificationException.class)
+    public Mono<ProblemDetail> handleDuplicate(DuplicateIdentificationException ex) {
+        return Mono.just(buildProblem(HttpStatus.CONFLICT, ex));
     }
 
-    @ExceptionHandler(ErrorResponseException.class)
-    ProblemDetail handleErrorResponse(ErrorResponseException ex) {
-        log.error("[error] {}", ex.getBody().getDetail());
-        return ex.getBody();
+    @ExceptionHandler(InvalidRequestException.class)
+    public Mono<ProblemDetail> handleBadRequest(InvalidRequestException ex) {
+        return Mono.just(buildProblem(HttpStatus.BAD_REQUEST, ex));
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public Mono<ProblemDetail> handleIntegrity(DataIntegrityViolationException ex) {
+        String mostSpecific = (ex.getMostSpecificCause() != null) ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+        return Mono.just(
+                buildProblem(
+                        HttpStatus.CONFLICT,
+                        "Data conflict",
+                        "Data integrity violation: " + mostSpecific,
+                        DomainErrorCode.DATA_CONFLICT,
+                        Map.of("cause", mostSpecific)
+                )
+        );
+    }
+
+    @ExceptionHandler({ResponseStatusException.class, ErrorResponseException.class})
+    public Mono<ProblemDetail> handleSpringStatus(Exception ex) {
+        HttpStatusCode code =
+                (ex instanceof ResponseStatusException rse) ? rse.getStatusCode()
+                        : (ex instanceof ErrorResponseException ere) ? ere.getStatusCode()
+                        : HttpStatus.INTERNAL_SERVER_ERROR;
+        ProblemDetail pd = ProblemDetail.forStatus(code);
+        pd.setTitle("HTTP Error");
+        pd.setDetail(ex.getMessage());
+        pd.setType(URI.create("urn:error:customer:" + DomainErrorCode.UNEXPECTED_ERROR.name()));
+        pd.setProperty("errorCode", DomainErrorCode.UNEXPECTED_ERROR.name());
+        return Mono.just(pd);
+    }
+
+    @ExceptionHandler(DomainException.class)
+    public Mono<ProblemDetail> handleOtherDomain(DomainException ex) {
+        return Mono.just(buildProblem(HttpStatus.UNPROCESSABLE_ENTITY, ex));
     }
 
     @ExceptionHandler(Exception.class)
-    ProblemDetail handleGeneric(Exception ex) {
-        log.error("[error] unexpected: ", ex);
+    public Mono<ProblemDetail> handleGeneric(Exception ex) {
+        log.error("[error] unexpected", ex);
         ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
-        pd.setTitle("Unexpected error");
-        pd.setDetail("Please contact support.");
-        return pd;
+        pd.setTitle("Unexpected Error");
+        pd.setDetail(ex.getMessage());
+        pd.setType(URI.create("urn:error:customer:" + DomainErrorCode.UNEXPECTED_ERROR.name()));
+        pd.setProperty("errorCode", DomainErrorCode.UNEXPECTED_ERROR.name());
+        return Mono.just(pd);
     }
 }

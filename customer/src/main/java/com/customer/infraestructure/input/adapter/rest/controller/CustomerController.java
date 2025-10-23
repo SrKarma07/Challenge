@@ -3,6 +3,7 @@ package com.customer.infraestructure.input.adapter.rest.controller;
 import com.customer.application.input.port.CustomerServicePort;
 import com.customer.infraestructure.input.adapter.rest.api.CustomersApi;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerCreateRequest;
+import com.customer.infraestructure.input.adapter.rest.dto.CustomerDeleteResponse;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerResponse;
 import com.customer.infraestructure.input.adapter.rest.dto.CustomerUpdateRequest;
 import com.customer.infraestructure.input.adapter.rest.mapper.CustomerControllerMapper;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import java.time.OffsetDateTime;
 
 @Slf4j
 @RestController
@@ -83,14 +85,20 @@ public class CustomerController implements CustomersApi {
     }
 
     @Override
-    public Mono<ResponseEntity<Void>> deleteCustomer(
+    public Mono<ResponseEntity<CustomerDeleteResponse>> deleteCustomer(
             String id,
             ServerWebExchange exchange
     ) {
         log.info("|-> [controller] deleteCustomer start id={}", id);
-        ResponseEntity<Void> noContent = ResponseEntity.noContent().build();
         return service.delete(id)
-                .thenReturn(noContent)
+                .thenReturn(
+                        ResponseEntity.ok(
+                                new CustomerDeleteResponse()
+                                        .message("Customer deleted successfully")
+                                        .id(id)
+                                        .timestamp(OffsetDateTime.now())
+                        )
+                )
                 .doOnSuccess(r -> log.info("<-| [controller] deleteCustomer finished successfully"))
                 .doOnError(e -> log.error("<-| [controller] deleteCustomer finished with error: {}", e.getMessage()));
     }

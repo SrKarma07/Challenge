@@ -34,7 +34,7 @@ public class AccountController implements AccountsApi {
                 .map(mapper::toDomain)
                 .flatMap(service::create)
                 .map(mapper::toResponse)
-                .map(ResponseEntity::ok);
+                .map(body -> ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(body));
     }
 
     @Override

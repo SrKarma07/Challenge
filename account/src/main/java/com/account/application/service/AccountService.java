@@ -2,7 +2,7 @@ package com.account.application.service;
 
 import com.account.application.input.port.AccountServicePort;
 import com.account.application.output.port.AccountRepositoryPort;
-import com.account.domain.exception.BusinessRuleException;
+import com.account.domain.exception.DuplicateAccountNumberException;
 import com.account.domain.exception.NotFoundException;
 import com.account.domain.model.Account;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +33,7 @@ public class AccountService implements AccountServicePort {
     @Override
     public Mono<Account> getByNumber(String accountNumber) {
         return repo.findByNumber(accountNumber)
-                .switchIfEmpty(Mono.error(new NotFoundException("Account", "number=" + accountNumber)));
+                .switchIfEmpty(Mono.error(NotFoundException.accountByNumber(accountNumber)));
     }
 
     @Override
@@ -41,7 +41,7 @@ public class AccountService implements AccountServicePort {
         Objects.requireNonNull(a, "account cannot be null");
         return repo.existsByNumber(a.getNumber())
                 .flatMap(exists -> exists
-                        ? Mono.error(new BusinessRuleException("The account number already exists"))
+                        ? Mono.error(new DuplicateAccountNumberException(a.getNumber()))
                         : repo.save(a))
                 .doOnSuccess(saved -> log.info("[account] created number={}", saved.getNumber()));
     }

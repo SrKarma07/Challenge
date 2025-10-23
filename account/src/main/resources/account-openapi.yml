@@ -3,22 +3,18 @@ info:
   title: Account Service
   version: 1.1.0
   description: |
-    Microservicio para la gestión de accounts, movements y reportes de state de account.
-    Esta versión introduce mejoras no rompientes: formato UUID en IDs de movements,
-    validación 422 por customerId inexistente al crear account, idempotencia opcional
-    para POST /movements, aclaración de inclusividad del rango de dates en reportes,
-    y notas de precisión decimal para montos.
+    Microservice for managing accounts, transaction flows, and account status reports. This release introduces non-breaking improvements: UUID formatting for transaction IDs, 422 validation for a nonexistent customer ID when creating an account, optional idempotency for POST /movements, clarification of date range inclusivity in reports, and decimal precision notes for amounts.
 
 servers:
   - url: /api
 
 tags:
   - name: Accounts
-    description: Gestión de accounts (CRUD)
+    description: Account management
   - name: Movements
-    description: Gestión de movements (registro y consulta)
-  - name: Reportes
-    description: Reportes de state de account por cliente y dates
+    description: Movement management (registration and query)
+  - name: Reports
+    description: Account statement reports by client and date range
 
 paths:
   /accounts:
@@ -34,17 +30,17 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
         - name: customerId
           in: query
-          description: Filtra por cliente (opcional)
+          description: Filter by customer
           schema: { type: string, minLength: 1, maxLength: 64 }
       responses:
         "200":
           description: OK
           headers:
             X-Total-Count:
-              description: Total de elementos
+              description: Total items
               schema: { type: integer }
             Link:
-              description: Enlaces RFC5988 para navegación paginada (rel="next","prev")
+              description: RFC 5988 links for paginated navigation (rel="next","prev")
               schema: { type: string }
           content:
             application/json:
@@ -63,7 +59,7 @@ paths:
               ok:
                 value:
                   accountNumber: "478758"
-                  type: "Ahorro"
+                  type: "Saving"
                   initialBalance: 2000
                   state: true
                   customerId: "ce069cbb-fd30-4f39-8ca6-903d0217d951"
@@ -74,12 +70,12 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AccountResponse' }
         "409":
-          description: Conflict (número de account duplicado)
+          description: Conflict (duplicate account number)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         "422":
-          description: Cliente no encontrado o inválido (customerId)
+          description: Customer not found or invalid (customerId)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -152,25 +148,25 @@ paths:
           schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
         - name: accountNumber
           in: query
-          description: Filtra por número de account (opcional)
+          description: Filter by account number
           schema: { type: string, minLength: 1, maxLength: 64 }
         - name: dateFrom
           in: query
-          description: Date inicio (ISO-8601, yyyy-MM-dd) opcional
+          description: Start date (ISO-8601, yyyy-MM-dd)
           schema: { type: string, format: date }
         - name: dateTo
           in: query
-          description: Date fin (ISO-8601, yyyy-MM-dd) opcional
+          description: End date (ISO-8601, yyyy-MM-dd)
           schema: { type: string, format: date }
       responses:
         "200":
           description: OK
           headers:
             X-Total-Count:
-              description: Total de elementos
+              description: Total items
               schema: { type: integer }
             Link:
-              description: Enlaces RFC5988 para navegación paginada (rel="next","prev")
+              description: RFC 5988 links for paginated navigation (rel="next","prev")
               schema: { type: string }
           content:
             application/json:
@@ -207,7 +203,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/MovementResponse' }
         "422":
-          description: Saldo no disponible o reglas de negocio violadas
+          description: Unavailable balance or business rule violation
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -268,22 +264,25 @@ paths:
       tags: [Reportes]
       operationId: getAccountStatement
       description: |
-        Reporte de state de account por **cliente** y **rango de dates**.
-        Rango **inclusivo**: se incluyen movements con date >= `dateFrom` y <= `dateTo`.
-        Retorna las accounts del cliente con su balance y el detail de movements
-        dentro del rango solicitado.
+        Account statement report by **client** and **date range**.
+        **Inclusive range**: movements with date >= `dateFrom` and <= `dateTo` are included.
+        Returns the client's accounts with their balance and the movement details
+        within the requested range.
       parameters:
         - name: customerId
           in: query
           required: true
+          description: Customer identifier
           schema: { type: string, minLength: 1, maxLength: 64 }
         - name: dateFrom
           in: query
           required: true
+          description: Start date (ISO-8601, yyyy-MM-dd)
           schema: { type: string, format: date }
         - name: dateTo
           in: query
           required: true
+          description: End date (ISO-8601, yyyy-MM-dd)
           schema: { type: string, format: date }
       responses:
         "200":
@@ -298,7 +297,7 @@ components:
       name: number
       in: path
       required: true
-      description: Número único de la account
+      description: Unique account number
       schema:
         type: string
         minLength: 1
@@ -308,7 +307,7 @@ components:
       name: id
       in: path
       required: true
-      description: Identificador único del movement (UUID)
+      description: Unique movement identifier (UUID)
       schema:
         type: string
         format: uuid
@@ -319,7 +318,7 @@ components:
       name: Idempotency-Key
       in: header
       required: false
-      description: Clave idempotente opcional para evitar duplicados en reintentos de creación.
+      description: Optional idempotency key to avoid duplicates on creation retries.
       schema:
         type: string
         minLength: 1
@@ -339,13 +338,13 @@ components:
         initialBalance:
           type: number
           format: double
-          description: "Representación en decimal; considerar riesgos de precisión binaria."
+          description: "Decimal representation; consider binary precision risks."
         state: { type: boolean }
         customerId: { type: string, minLength: 1, maxLength: 64 }
 
     AccountUpdateRequest:
       type: object
-      description: "Campos opcionales; los no enviados se mantienen sin cambios."
+      description: "Optional fields; omitted fields remain unchanged."
       properties:
         type: { type: string, pattern: "^(Ahorro|Corriente)$" }
         state: { type: boolean }
@@ -360,7 +359,7 @@ components:
         balance:
           type: number
           format: double
-          description: "Saldo actual de la account (decimal)."
+          description: "Current account balance (decimal)."
         customerId: { type: string }
 
     # ======= Movement =======
@@ -377,21 +376,21 @@ components:
         value:
           type: number
           format: double
-          description: "Monto **positivo**. El efecto (+/-) se deduce de 'type'."
+          description: "Positive amount. The effect (+/-) is derived from 'type'."
         detail:
           type: string
-          description: "Descripción opcional del movement."
+          description: "Optional movement description."
 
     MovementUpdateRequest:
       type: object
-      description: "Actualización de movement (en general solo correcciones administrativas)."
+      description: "Movement update (generally for administrative fixes only)."
       properties:
         date: { type: string, format: date }
         type: { type: string, pattern: "^(Deposito|Retiro)$" }
         value:
           type: number
           format: double
-          description: "Monto **positivo**. El efecto (+/-) se deduce de 'type'."
+          description: "Positive amount. The effect (+/-) is derived from 'type'."
         detail: { type: string }
 
     MovementResponse:
@@ -405,11 +404,11 @@ components:
         value:
           type: number
           format: double
-          description: "Monto registrado (positivo). El signo efectivo se deduce de 'type'."
+          description: "Recorded amount (positive). The effective sign is derived from 'type'."
         balance:
           type: number
           format: double
-          description: "Saldo de la account tras aplicar el movement (decimal)."
+          description: "Account balance after applying the movement (decimal)."
 
     # ======= Report =======
     AccountStatementResponse:

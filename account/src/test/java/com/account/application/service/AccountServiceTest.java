@@ -1,7 +1,7 @@
 package com.account.application.service;
 
 import com.account.application.output.port.AccountRepositoryPort;
-import com.account.domain.exception.BusinessRuleException;
+import com.account.domain.exception.DuplicateAccountNumberException;
 import com.account.domain.exception.NotFoundException;
 import com.account.domain.model.Account;
 import org.junit.jupiter.api.DisplayName;
@@ -66,14 +66,14 @@ class AccountServiceTest {
         }
 
         @Test
-        @DisplayName("fails with BusinessRuleException when number already exists")
+        @DisplayName("fails with DuplicateAccountNumberException when number already exists")
         void duplicateNumber() {
             var acc = newAccount();
             when(repo.existsByNumber(acc.getNumber())).thenReturn(Mono.just(true));
 
             StepVerifier.create(service.create(acc))
                     .expectErrorSatisfies(ex -> assertThat(ex)
-                            .isInstanceOf(BusinessRuleException.class)
+                            .isInstanceOf(DuplicateAccountNumberException.class)
                             .hasMessageContaining("already exists"))
                     .verify();
 

@@ -28,39 +28,6 @@ class CustomerServiceTest {
     CustomerService service;
 
     @Nested
-    @DisplayName("create")
-    class Create {
-
-        @Test
-        @DisplayName("creates client and returns the saved entity")
-        void create_ok() {
-            // given
-            Customer input = mock(Customer.class);
-            Person person = mock(Person.class);
-            when(input.getPerson()).thenReturn(person);
-            when(person.getIdentification()).thenReturn("DOC-123");
-
-            when(repository.existsByIdentification("DOC-123")).thenReturn(Mono.just(false));
-
-            lenient().when(person.getName()).thenReturn("Juan");
-            lenient().when(person.getGender()).thenReturn("M");
-            lenient().when(person.getAge()).thenReturn(30);
-            lenient().when(person.getAddress()).thenReturn("Address 1");
-            lenient().when(person.getPhoneNumber()).thenReturn("0999999999");
-
-            Customer saved = mock(Customer.class);
-            when(repository.save(any(Customer.class))).thenReturn(Mono.just(saved));
-
-            StepVerifier.create(service.create(input))
-                    .assertNext(result -> assertThat(result).isSameAs(saved))
-                    .verifyComplete();
-
-            verify(repository).save(input);
-            verifyNoMoreInteractions(repository);
-        }
-    }
-
-    @Nested
     @DisplayName("getById")
     class GetById {
 

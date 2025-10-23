@@ -6,7 +6,7 @@ servers:
   - url: /api
 tags:
   - name: Customers
-    description: Gestión de customers (CRUD)
+    description: Customers Management
 
 paths:
   /customers:
@@ -56,7 +56,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CustomerResponse' }
         "409":
-          description: Conflict (identificación duplicada)
+          description: Conflict (duplicate ID)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -105,12 +105,22 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
     delete:
-      tags: [Customers]
+      tags: [ Customers ]
       operationId: deleteCustomer
       parameters:
         - $ref: '#/components/parameters/CustomerId'
       responses:
-        "204": { description: No Content }
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CustomerDeleteResponse' }
+              examples:
+                ok:
+                  value:
+                    message: "Customer deleted successfully"
+                    id: "e3b0c442-98fc-1fc2-9c4d-7a..."
+                    timestamp: "2025-10-23T13:10:12.345Z"
         "404":
           description: Not Found
           content:
@@ -123,15 +133,13 @@ components:
       name: id
       in: path
       required: true
-      description: Identificador único del cliente
+      description: Unique customer identifier
       schema:
         type: string
         minLength: 1
         maxLength: 64
 
   schemas:
-    # NOTA: Para mantener mappers limpios NO usamos enum aquí. Usamos pattern.
-    # Así evitamos la conversión Enum<->String y los DTO traen String directamente.
     PersonPayload:
       type: object
       required: [name, gender, age, identification, address, phoneNumber]
@@ -157,7 +165,7 @@ components:
 
     CustomerUpdateRequest:
       type: object
-      description: "Campos opcionales para actualización. Los no enviados se dejan igual."
+      description: "Optional fields for updating. Unsent fields remain unchanged."
       properties:
         name: { type: string, minLength: 1, maxLength: 100 }
         gender: { type: string, pattern: "^(M|F|X)$" }
@@ -181,7 +189,14 @@ components:
         phoneNumber: { type: string }
         state: { type: boolean }
 
-    # RFC 7807 compatible con Spring Boot 3 (ProblemDetail)
+    CustomerDeleteResponse:
+      type: object
+      required: [ message, id, timestamp ]
+      properties:
+        message: { type: string }
+        id: { type: string }
+        timestamp: { type: string, format: date-time }
+
     Problem:
       type: object
       properties:

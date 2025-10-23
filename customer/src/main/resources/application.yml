@@ -7,11 +7,11 @@ spring:
     username: bankuser
     password: bankpass
     initialization:
-      enabled: true   # ejecuta schema.sql en R2DBC al iniciar
+      enabled: true
 
   sql:
     init:
-      mode: never     # evita init JDBC (no lo queremos)
+      mode: never
 
 logging:
   level:

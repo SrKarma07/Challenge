@@ -23,7 +23,7 @@ dependencies {
 	compileOnly("org.projectlombok:lombok:1.18.34")
 	annotationProcessor("org.projectlombok:lombok:1.18.34")
 
-	// OpenAPI (server interfaces)
+	// OpenAPI
 	implementation("org.springdoc:springdoc-openapi-starter-webflux-ui:2.6.0")
 	implementation("org.openapitools:jackson-databind-nullable:0.2.6")
 
@@ -65,7 +65,6 @@ sourceSets {
 	}
 }
 
-// Asegura que genere antes de compilar
 tasks.compileJava { dependsOn(tasks.openApiGenerate) }
 tasks.clean { doFirst { delete("$buildDir/generated") } }
 
