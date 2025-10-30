@@ -2,7 +2,9 @@ package com.customer.infraestructure.input.adapter.rest.error;
 
 import com.customer.domain.exception.*;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.codec.DecodingException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -10,10 +12,16 @@ import org.springframework.web.ErrorResponseException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.server.ServerWebInputException;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.support.WebExchangeBindException;
 import reactor.core.publisher.Mono;
 
 import java.net.URI;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.List;
 
 @Slf4j
 @RestControllerAdvice
@@ -97,6 +105,83 @@ public class GlobalErrorHandler {
         pd.setDetail(ex.getMessage());
         pd.setType(URI.create("urn:error:customer:" + DomainErrorCode.UNEXPECTED_ERROR.name()));
         pd.setProperty("errorCode", DomainErrorCode.UNEXPECTED_ERROR.name());
+        return Mono.just(pd);
+    }
+
+    @ExceptionHandler(WebExchangeBindException.class)
+    public Mono<ProblemDetail> handleBind(WebExchangeBindException ex) {
+        List<Map<String, Object>> errors = ex.getFieldErrors().stream()
+                .map(fe -> Map.<String, Object>of(
+                        "field", fe.getField(),
+                        "message", fe.getDefaultMessage(),
+                        "rejectedValue", fe.getRejectedValue()
+                ))
+                .toList();
+
+        ProblemDetail pd = buildProblem(
+                HttpStatus.BAD_REQUEST,
+                "Validation error",
+                "Invalid request payload or parameters",
+                DomainErrorCode.INVALID_REQUEST,
+                Map.of("errors", errors)
+        );
+        pd.setProperty("contentType", MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        return Mono.just(pd);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public Mono<ProblemDetail> handleConstraint(ConstraintViolationException ex) {
+        List<Map<String, Object>> violations = ex.getConstraintViolations().stream()
+                .map(v -> Map.<String, Object>of(
+                        "field", v.getPropertyPath().toString(),
+                        "message", v.getMessage(),
+                        "rejectedValue", v.getInvalidValue()
+                ))
+                .toList();
+
+        ProblemDetail pd = buildProblem(
+                HttpStatus.BAD_REQUEST,
+                "Constraint violation",
+                "Invalid request parameters",
+                DomainErrorCode.INVALID_REQUEST,
+                Map.of("errors", violations)
+        );
+        return Mono.just(pd);
+    }
+
+    @ExceptionHandler({ ServerWebInputException.class, DecodingException.class, DateTimeParseException.class })
+    public Mono<ProblemDetail> handleInputErrors(Exception ex) {
+        String detail;
+        if (ex instanceof ServerWebInputException swe) {
+            detail = (swe.getReason() != null) ? swe.getReason() : "Invalid request input";
+        } else if (ex instanceof DecodingException) {
+            detail = "Malformed or unreadable request body";
+        } else if (ex instanceof DateTimeParseException) {
+            detail = "Invalid date format (expected ISO-8601)";
+        } else {
+            detail = "Invalid request input";
+        }
+
+        ProblemDetail pd = buildProblem(
+                HttpStatus.BAD_REQUEST,
+                "Bad Request",
+                detail,
+                DomainErrorCode.INVALID_REQUEST,
+                null
+        );
+        return Mono.just(pd);
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public Mono<ProblemDetail> handleDuplicateKey(DuplicateKeyException ex) {
+        String cause = (ex.getMostSpecificCause() != null) ? ex.getMostSpecificCause().getMessage() : ex.getMessage();
+        ProblemDetail pd = buildProblem(
+                HttpStatus.CONFLICT,
+                "Data conflict",
+                "Duplicate key detected: " + cause,
+                DomainErrorCode.DATA_CONFLICT,
+                Map.of("cause", cause)
+        );
         return Mono.just(pd);
     }
 }

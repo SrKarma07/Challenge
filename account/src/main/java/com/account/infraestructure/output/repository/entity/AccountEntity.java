@@ -11,7 +11,8 @@ import java.util.UUID;
 
 @Table("account")
 @Getter @Setter
-@NoArgsConstructor @AllArgsConstructor @Builder
+@NoArgsConstructor @AllArgsConstructor
+@Builder
 public class AccountEntity implements Persistable<String> {
 
     @Id

@@ -62,7 +62,7 @@ public class AccountRepositoryImpl implements AccountRepositoryPort {
         AccountEntity base = toEntity(a);
         return accountRepo.existsById(a.getNumber())
                 .flatMap(exists -> {
-                    base.setNew(!exists); // true -> INSERT, false -> UPDATE
+                    base.setNew(!exists);
                     return accountRepo.save(base);
                 })
                 .map(AccountRepositoryImpl::toDomain)
